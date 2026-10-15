@@ -22,6 +22,10 @@ toggle_v1.png
 v2_contact.png
 v2_gallery.png
 v2_hero.png
+raw-materials/
+tools/
+docs/*email*
+
 
 # Editor directories and files
 .vscode/*

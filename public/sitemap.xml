@@ -1,8 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://formalabpro.tech/</loc>
-    <changefreq>monthly</changefreq>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/enhanced_IMG-20210304-WA0004.webp</image:loc>
+      <image:title>FORMALAB PRO — премиальная архитектурная мебель на заказ в Москве</image:title>
+      <image:caption>Производство встроенной мебели и архитектурных изделий по проектам архитекторов</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/og-image.png</image:loc>
+      <image:title>FORMALAB PRO — мебель, собранная как архитектура пространства</image:title>
+    </image:image>
   </url>
 </urlset>
