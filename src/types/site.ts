@@ -18,6 +18,12 @@ export interface MaterialFeature {
 
 export type GallerySpan = "feature" | "portrait" | "landscape" | "square";
 
+export interface GallerySlide {
+  src: string;
+  alt: string;
+  caption?: string;
+}
+
 export interface GalleryItem {
   id: string;
   category: string;
@@ -26,6 +32,7 @@ export interface GalleryItem {
   image: string;
   alt: string;
   span: GallerySpan;
+  images?: GallerySlide[];
   task?: string;
   materials?: string;
   scope?: string;

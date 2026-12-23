@@ -50,10 +50,16 @@ export function FaqSection() {
                     {item.question}
                   </span>
                   
-                  <span className="mt-1 p-1 rounded bg-[var(--color-graphite)] border border-white/5 text-white/50 group-hover:text-white transition duration-300">
+                  <span
+                    className={`mt-1 p-1.5 rounded bg-[var(--color-graphite)] border transition-colors duration-300 ${
+                      isOpen
+                        ? "border-brass/50 text-[var(--color-brass-bright)]"
+                        : "border-white/5 text-white/50 group-hover:text-white group-hover:border-white/15"
+                    }`}
+                  >
                     <Plus
                       className={`h-4 w-4 transform transition-transform duration-500 ease-out ${
-                        isOpen ? "rotate-45 text-[var(--color-lime)]" : ""
+                        isOpen ? "rotate-45 text-[var(--color-brass-bright)]" : ""
                       }`}
                     />
                   </span>

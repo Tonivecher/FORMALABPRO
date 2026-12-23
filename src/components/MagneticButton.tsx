@@ -1,93 +1,91 @@
 import {
-  useEffect,
   useRef,
   type ButtonHTMLAttributes,
+  type PointerEvent as ReactPointerEvent,
   type PropsWithChildren,
 } from "react";
-import { useReducedMotion } from "framer-motion";
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from "framer-motion";
 
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { cn } from "../lib/utils";
 
 type MagneticButtonProps = PropsWithChildren<
-  ButtonHTMLAttributes<HTMLButtonElement>
+  Omit<
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    "onAnimationStart" | "onDrag" | "onDragEnd" | "onDragStart"
+  >
 >;
 
 export function MagneticButton({
   children,
   className,
+  onPointerMove,
+  onPointerLeave,
+  onBlur,
   ...props
 }: MagneticButtonProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const shouldReduceMotion = useReducedMotion();
+  const isFinePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
+  const isMagnetic = isFinePointer && !shouldReduceMotion;
 
-  useEffect(() => {
-    const button = buttonRef.current;
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+  const x = useSpring(rawX, { stiffness: 260, damping: 20 });
+  const y = useSpring(rawY, { stiffness: 260, damping: 20 });
 
-    if (!button || typeof window === "undefined" || shouldReduceMotion) {
+  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    onPointerMove?.(event);
+    if (!isMagnetic || !buttonRef.current) {
       return;
     }
 
-    const finePointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const bounds = buttonRef.current.getBoundingClientRect();
+    const offsetX = event.clientX - (bounds.left + bounds.width / 2);
+    const offsetY = event.clientY - (bounds.top + bounds.height / 2);
 
-    if (!finePointerQuery.matches) {
-      return;
-    }
+    rawX.set(offsetX * 0.18);
+    rawY.set(offsetY * 0.18);
+  };
 
-    let frame = 0;
-    let x = 0;
-    let y = 0;
-
-    const applyTransform = () => {
-      button.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      frame = 0;
-    };
-
-    const schedule = () => {
-      if (!frame) {
-        frame = window.requestAnimationFrame(applyTransform);
-      }
-    };
-
-    const handlePointerMove = (event: PointerEvent) => {
-      const bounds = button.getBoundingClientRect();
-      const offsetX = event.clientX - (bounds.left + bounds.width / 2);
-      const offsetY = event.clientY - (bounds.top + bounds.height / 2);
-
-      x = offsetX * 0.16;
-      y = offsetY * 0.16;
-      schedule();
-    };
-
-    const reset = () => {
-      x = 0;
-      y = 0;
-      schedule();
-    };
-
-    button.addEventListener("pointermove", handlePointerMove);
-    button.addEventListener("pointerleave", reset);
-
-    return () => {
-      if (frame) {
-        window.cancelAnimationFrame(frame);
-      }
-
-      button.style.transform = "";
-      button.removeEventListener("pointermove", handlePointerMove);
-      button.removeEventListener("pointerleave", reset);
-    };
-  }, [shouldReduceMotion]);
+  const resetOffset = () => {
+    rawX.set(0);
+    rawY.set(0);
+  };
 
   return (
-    <button
+    <motion.button
       ref={buttonRef}
+      style={isMagnetic ? { x, y } : undefined}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={(event) => {
+        onPointerLeave?.(event);
+        resetOffset();
+      }}
+      onBlur={(event) => {
+        onBlur?.(event);
+        resetOffset();
+      }}
       className={cn(
-        "inline-flex min-h-[3.25rem] items-center gap-3 rounded-md bg-white px-6 text-[0.72rem] font-semibold uppercase tracking-[0.34em] text-black transition-[transform,background-color,color] duration-300 ease-editorial hover:bg-white/86 disabled:pointer-events-none disabled:opacity-45",
+        "group/magnetic relative isolate inline-flex min-h-[3.25rem] items-center gap-3 overflow-hidden rounded-md border border-brass/35 bg-[var(--color-white)] px-6 text-[0.72rem] font-semibold uppercase tracking-[0.3em] text-[var(--color-black)] transition-[transform,background-color,border-color,color] duration-300 ease-editorial hover:border-[var(--color-brass-bright)] hover:bg-[var(--color-brass-bright)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg]:transition-transform [&_svg]:duration-300 [&_svg]:ease-editorial group-hover/magnetic:[&_svg]:translate-x-0.5 group-hover/magnetic:[&_svg]:-translate-y-0.5",
         className,
       )}
       {...props}
     >
-      <span className="relative z-10">{children}</span>
-    </button>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
+      >
+        <span className="absolute inset-y-0 -left-1/2 w-1/2 -translate-x-[130%] skew-x-[-22deg] bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.62)_50%,transparent_100%)] transition-transform duration-700 ease-editorial group-hover/magnetic:translate-x-[420%]" />
+      </span>
+      <span className="relative z-10 inline-flex items-center gap-3">
+        {children}
+      </span>
+    </motion.button>
   );
 }

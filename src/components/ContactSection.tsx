@@ -5,7 +5,7 @@ import { developerCredit, studioContacts } from "../data/siteContent";
 import { useContactIntent, type ContactIntentDetail } from "../hooks/useContactIntent";
 import { createEmailBriefHref } from "../lib/contactLinks";
 import type { ContactFormValues } from "../types/site";
-import { ContactChannelLinks } from "./ContactActions";
+import { ContactChannelLinks, CopyContactButton } from "./ContactActions";
 import { MagneticButton } from "./MagneticButton";
 import { SectionReveal } from "./SectionReveal";
 
@@ -112,9 +112,8 @@ export function ContactSection() {
   };
 
   return (
-    <section id="contact" className="section-rule py-[var(--section-space)] bg-[var(--color-black)]">
+    <section id="contact" className="section-rule pt-[var(--section-space)] pb-[calc(var(--section-space)+3.5rem)] bg-[var(--color-black)]">
       <div className="page-grid grid grid-cols-12 gap-y-12 lg:gap-x-10">
-        
         <SectionReveal className="col-span-12 lg:col-span-5">
           <p className="section-kicker">оценка проекта</p>
           <h2 className="section-title max-w-[12ch] text-white">
@@ -127,43 +126,58 @@ export function ContactSection() {
           <div className="mt-12 space-y-8">
             <div className="border-t border-white/10 pt-5">
               <p className="section-kicker">Предпочтительная связь (Email)</p>
-              {studioContacts.emailHref ? (
-                <a
-                  href={studioContacts.emailHref}
-                  className="mt-4 inline-block font-sans text-xl font-semibold tracking-normal text-white/90 hover:text-[var(--color-brass)] transition duration-300 md:text-2xl"
-                >
-                  {studioContacts.email}
-                </a>
-              ) : (
-                <span className="mt-4 inline-block font-sans text-xl font-semibold tracking-normal text-white/90 md:text-2xl">
-                  {studioContacts.email}
-                </span>
-              )}
-              <p className="mt-3 max-w-sm text-xs leading-5 text-white/42">
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                {studioContacts.emailHref ? (
+                  <a
+                    href={studioContacts.emailHref}
+                    className="font-sans text-xl font-semibold tracking-normal text-white/92 hover:text-[var(--color-brass-bright)] transition-colors duration-300 md:text-2xl"
+                  >
+                    {studioContacts.email}
+                  </a>
+                ) : (
+                  <span className="font-sans text-xl font-semibold tracking-normal text-white/92 md:text-2xl">
+                    {studioContacts.email}
+                  </span>
+                )}
+                <CopyContactButton
+                  value={studioContacts.email}
+                  label="email"
+                />
+              </div>
+              <p className="mt-3 max-w-sm text-xs leading-5 text-white/46">
                 Удобно для чертежей, ведомостей, смет и проектной переписки.
               </p>
             </div>
 
             <div className="border-t border-white/10 pt-5">
               <p className="section-kicker">Руководитель проекта</p>
-              {studioContacts.phoneHref ? (
-                <a
-                  href={studioContacts.phoneHref}
-                  className="mt-4 inline-block font-display text-xl md:text-2xl tracking-[-0.05em] text-white/90 hover:text-[var(--color-brass)] transition duration-300"
-                >
-                  {studioContacts.phone}
-                </a>
-              ) : (
-                <span className="mt-4 inline-block font-display text-xl md:text-2xl tracking-[-0.05em] text-white/90">
-                  {studioContacts.phone}
-                </span>
-              )}
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                {studioContacts.phoneHref ? (
+                  <a
+                    href={studioContacts.phoneHref}
+                    className="font-display text-xl md:text-2xl tracking-[-0.04em] text-white/92 hover:text-[var(--color-brass-bright)] transition-colors duration-300"
+                  >
+                    {studioContacts.phone}
+                  </a>
+                ) : (
+                  <span className="font-display text-xl md:text-2xl tracking-[-0.04em] text-white/92">
+                    {studioContacts.phone}
+                  </span>
+                )}
+                <CopyContactButton
+                  value={studioContacts.phone}
+                  label="телефон"
+                />
+              </div>
             </div>
 
             <div className="border-t border-white/10 pt-5">
-              <p className="section-kicker">Локация</p>
-              <p className="mt-4 text-sm md:text-base text-white/60 leading-6">
+              <p className="section-kicker">Локация производства</p>
+              <p className="mt-4 text-sm md:text-base text-white/68 leading-6">
                 {studioContacts.address}
+              </p>
+              <p className="mt-1 text-xs text-white/42">
+                55°42&apos;N 37°52&apos;E · прием по предварительной записи
               </p>
             </div>
 
@@ -172,19 +186,25 @@ export function ContactSection() {
         </SectionReveal>
 
         <SectionReveal className="col-span-12 lg:col-span-6 lg:col-start-7" delay={0.08}>
-          <form noValidate onSubmit={handleSubmit} className="space-y-8 bg-[var(--color-graphite)] p-6 md:p-8 rounded-md border border-white/5 relative">
-            <div className="absolute top-6 right-6 font-mono text-[9px] text-white/20">
-              BRIEF FORM
+          <form
+            noValidate
+            onSubmit={handleSubmit}
+            className="space-y-8 bg-[var(--color-graphite)] p-6 md:p-8 rounded-md border border-white/8 relative"
+          >
+            <div className="flex items-center justify-between border-b border-white/8 pb-4 mb-6">
+              <h3 className="font-display text-xl text-white">
+                Проектный бриф на расчет
+              </h3>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--color-brass)]">
+                КД и смета
+              </span>
             </div>
 
-            <h3 className="font-display text-xl text-white border-b border-white/5 pb-4 mb-6">
-              Интерактивный опросник проекта
-            </h3>
-
             <div className="space-y-6">
-              
               <div>
-                <label htmlFor="contact-name" className="section-kicker block mb-2">Ваше имя *</label>
+                <label htmlFor="contact-name" className="section-kicker block mb-2">
+                  Ваше имя *
+                </label>
                 <input
                   id="contact-name"
                   type="text"
@@ -196,13 +216,23 @@ export function ContactSection() {
                   value={values.name}
                   onChange={handleChange("name")}
                   placeholder="Представьтесь, пожалуйста"
-                  className="w-full bg-transparent border-b border-white/10 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
+                  className={`w-full bg-transparent border-b py-2.5 text-white outline-none transition-colors duration-200 ${
+                    errors.name
+                      ? "border-[var(--color-alert)] focus:border-[var(--color-alert)]"
+                      : "border-muted/55 focus:border-[var(--color-brass)]"
+                  }`}
                 />
-                {errors.name ? <p id="contact-name-error" className="field-error text-[var(--color-lime)]">{errors.name}</p> : null}
+                {errors.name ? (
+                  <p id="contact-name-error" className="field-error">
+                    {errors.name}
+                  </p>
+                ) : null}
               </div>
 
               <div>
-                <label htmlFor="contact-contact" className="section-kicker block mb-2">Email или телефон *</label>
+                <label htmlFor="contact-contact" className="section-kicker block mb-2">
+                  Email или телефон *
+                </label>
                 <input
                   id="contact-contact"
                   type="text"
@@ -214,13 +244,23 @@ export function ContactSection() {
                   value={values.contact}
                   onChange={handleChange("contact")}
                   placeholder="Для отправки расчетов и вопросов"
-                  className="w-full bg-transparent border-b border-white/10 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
+                  className={`w-full bg-transparent border-b py-2.5 text-white outline-none transition-colors duration-200 ${
+                    errors.contact
+                      ? "border-[var(--color-alert)] focus:border-[var(--color-alert)]"
+                      : "border-muted/55 focus:border-[var(--color-brass)]"
+                  }`}
                 />
-                {errors.contact ? <p id="contact-contact-error" className="field-error text-[var(--color-lime)]">{errors.contact}</p> : null}
+                {errors.contact ? (
+                  <p id="contact-contact-error" className="field-error">
+                    {errors.contact}
+                  </p>
+                ) : null}
               </div>
 
               <div>
-                <label htmlFor="projectType" className="section-kicker block mb-2">Направление проекта *</label>
+                <label htmlFor="projectType" className="section-kicker block mb-2">
+                  Направление проекта *
+                </label>
                 <select
                   id="projectType"
                   ref={projectTypeRef}
@@ -230,7 +270,11 @@ export function ContactSection() {
                   aria-errormessage={errors.projectType ? "contact-project-type-error" : undefined}
                   value={values.projectType}
                   onChange={handleChange("projectType")}
-                  className="w-full bg-[var(--color-black)] border border-white/10 rounded px-3 py-3 text-sm text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
+                  className={`w-full bg-[var(--color-black)] border rounded px-3 py-3 text-sm text-white outline-none transition-colors duration-200 ${
+                    errors.projectType
+                      ? "border-[var(--color-alert)] focus:border-[var(--color-alert)]"
+                      : "border-muted/55 focus:border-[var(--color-brass)]"
+                  }`}
                 >
                   <option value="">Выберите категорию объекта</option>
                   <option value="private">Частный интерьер (кухни, гардеробные, панели)</option>
@@ -239,12 +283,18 @@ export function ContactSection() {
                   <option value="office">Офис / Коммерческий объект</option>
                   <option value="other">Другое / Сложные столярные изделия</option>
                 </select>
-                {errors.projectType ? <p id="contact-project-type-error" className="field-error text-[var(--color-lime)]">{errors.projectType}</p> : null}
+                {errors.projectType ? (
+                  <p id="contact-project-type-error" className="field-error">
+                    {errors.projectType}
+                  </p>
+                ) : null}
               </div>
 
               <div className="grid gap-6 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="contact-location" className="section-kicker block mb-2">Город / Объект</label>
+                  <label htmlFor="contact-location" className="section-kicker block mb-2">
+                    Город / Объект
+                  </label>
                   <input
                     id="contact-location"
                     type="text"
@@ -253,12 +303,14 @@ export function ContactSection() {
                     value={values.location}
                     onChange={handleChange("location")}
                     placeholder="Например: Москва"
-                    className="w-full bg-transparent border-b border-white/10 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
+                    className="w-full bg-transparent border-b border-muted/55 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition-colors duration-200"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="contact-timeframe" className="section-kicker block mb-2">Желаемые сроки</label>
+                  <label htmlFor="contact-timeframe" className="section-kicker block mb-2">
+                    Желаемые сроки
+                  </label>
                   <input
                     id="contact-timeframe"
                     type="text"
@@ -266,13 +318,15 @@ export function ContactSection() {
                     value={values.timeframe}
                     onChange={handleChange("timeframe")}
                     placeholder="Например: в течение 2 месяцев"
-                    className="w-full bg-transparent border-b border-white/10 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
+                    className="w-full bg-transparent border-b border-muted/55 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition-colors duration-200"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="contact-scope" className="section-kicker block mb-2">Что нужно изготовить? *</label>
+                <label htmlFor="contact-scope" className="section-kicker block mb-2">
+                  Что нужно изготовить? *
+                </label>
                 <input
                   id="contact-scope"
                   type="text"
@@ -283,13 +337,21 @@ export function ContactSection() {
                   value={values.scope}
                   onChange={handleChange("scope")}
                   placeholder="Например: встроенный шкаф, барная стойка"
-                  className="w-full bg-transparent border-b border-white/10 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
+                  className={`w-full bg-transparent border-b py-2.5 text-white outline-none transition-colors duration-200 ${
+                    errors.scope
+                      ? "border-[var(--color-alert)] focus:border-[var(--color-alert)]"
+                      : "border-muted/55 focus:border-[var(--color-brass)]"
+                  }`}
                 />
-                {errors.scope ? <p id="contact-scope-error" className="field-error text-[var(--color-lime)]">{errors.scope}</p> : null}
+                {errors.scope ? (
+                  <p id="contact-scope-error" className="field-error">
+                    {errors.scope}
+                  </p>
+                ) : null}
               </div>
 
               <div className="pt-2">
-                <label className="flex items-center gap-3 select-none">
+                <label className="flex items-center gap-3 select-none cursor-pointer">
                   <input
                     ref={drawingsRef}
                     type="checkbox"
@@ -297,16 +359,18 @@ export function ContactSection() {
                     name="hasDrawings"
                     checked={values.hasDrawings}
                     onChange={handleChange("hasDrawings")}
-                    className="h-[1.125rem] w-[1.125rem] rounded border-white/10 bg-transparent text-[var(--color-brass)] focus:ring-[var(--color-brass)]"
+                    className="h-[1.125rem] w-[1.125rem] rounded border-white/15 bg-transparent accent-[var(--color-brass)] focus:ring-[var(--color-brass)]"
                   />
-                  <span className="text-xs md:text-sm text-white/70">
+                  <span className="text-xs md:text-sm text-white/75">
                     У меня есть чертежи, спецификации или визуализации
                   </span>
                 </label>
               </div>
 
               <div>
-                <label htmlFor="contact-message" className="section-kicker block mb-2">Дополнительный комментарий</label>
+                <label htmlFor="contact-message" className="section-kicker block mb-2">
+                  Дополнительный комментарий
+                </label>
                 <textarea
                   id="contact-message"
                   ref={messageRef}
@@ -314,7 +378,7 @@ export function ContactSection() {
                   value={values.message}
                   onChange={handleChange("message")}
                   placeholder="Опишите особенности проекта, требования к материалам или стыкам..."
-                  className="w-full bg-transparent border border-white/10 rounded p-3 text-sm text-white outline-none focus:border-[var(--color-brass)] transition duration-200 min-h-[6rem] resize-y"
+                  className="w-full bg-transparent border border-muted/55 rounded p-3 text-sm text-white outline-none focus:border-[var(--color-brass)] transition-colors duration-200 min-h-[6rem] resize-y"
                 />
               </div>
             </div>
@@ -322,16 +386,20 @@ export function ContactSection() {
             <div className="flex flex-col items-start gap-4 pt-4">
               <MagneticButton type="submit" className="w-full justify-center">
                 Отправить бриф на оценку
-                <ArrowUpRight className="h-4 w-4 text-[var(--color-lime)]" strokeWidth={2} />
+                <ArrowUpRight className="h-4 w-4 text-[var(--color-walnut)]" strokeWidth={2} />
               </MagneticButton>
-              
-              <p className="max-w-md text-xs leading-5 text-white/40">
+
+              <p className="max-w-md text-xs leading-5 text-white/44">
                 После проверки обязательных полей сайт откроет письмо на {studioContacts.email} с заполненным текстом брифа.
               </p>
-              
+
               {isSubmitted ? (
-                <div className="p-3 bg-[var(--color-brass)]/10 border border-[var(--color-brass)]/20 rounded-md w-full" role="status" aria-live="polite">
-                  <p className="text-xs leading-5 text-[var(--color-brass)]">
+                <div
+                  className="p-3.5 bg-brass/14 border border-brass/30 rounded-md w-full"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <p className="text-xs leading-5 text-[var(--color-brass-bright)]">
                     Бриф подготовлен в письме. Если почтовый клиент не открылся, напишите на {studioContacts.email} или позвоните по номеру {studioContacts.phone}.
                   </p>
                 </div>
@@ -347,7 +415,7 @@ export function ContactSection() {
               href={developerCredit.telegramHref}
               target="_blank"
               rel="noreferrer"
-              className="tracking-[0.16em] text-white/45 transition duration-300 hover:text-[var(--color-brass)]"
+              className="tracking-[0.16em] text-white/45 transition-colors duration-300 hover:text-[var(--color-brass-bright)]"
             >
               {developerCredit.name}
             </a>

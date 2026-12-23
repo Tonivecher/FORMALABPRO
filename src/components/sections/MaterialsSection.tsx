@@ -1,13 +1,20 @@
 import { ShieldAlert, Compass, Settings, CheckCircle2 } from "lucide-react";
 import { materialFeatures, philosophyCopy, atmosphereImage } from "../../data/siteContent";
 import { SectionReveal } from "../SectionReveal";
+import { SpotlightCard } from "../SpotlightCard";
+
+const eyebrowLabels: Record<string, string> = {
+  wood: "шпон и массив",
+  metal: "сталь и латунь",
+  composite: "камень и композиты",
+};
 
 export function MaterialsSection() {
   const customNodes = [
     {
       icon: <Compass className="h-5 w-5 text-[var(--color-brass)]" />,
       title: "Чистые стыки и зазоры",
-      description: "Ведем раскрой на ЧПУ с допуском 0.5 мм. Стыкуем дерево, камень и металл с технологическим зазором 1-1.5 мм без видимого крепежа."
+      description: "Ведем раскрой на ЧПУ с допуском 0.5 мм. Стыкуем дерево, камень и металл с технологическим зазором 1–1.5 мм без видимого крепежа."
     },
     {
       icon: <Settings className="h-5 w-5 text-[var(--color-brass)]" />,
@@ -46,7 +53,7 @@ export function MaterialsSection() {
 
         <SectionReveal className="col-span-12 lg:col-span-7" delay={0.08}>
           <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]">
-            <div className="media-surface group relative overflow-hidden rounded-md aspect-[4/3] md:aspect-auto">
+            <div className="media-surface group relative overflow-hidden rounded-md border border-white/10 aspect-[4/3] md:aspect-auto">
               <img
                 src={materialFeatures[0].image}
                 alt={materialFeatures[0].alt}
@@ -54,12 +61,17 @@ export function MaterialsSection() {
                 height={1024}
                 loading="lazy"
                 decoding="async"
-                className="image-monochrome h-full min-h-[26rem] w-full object-cover"
+                className="editorial-photo h-full min-h-[26rem] w-full object-cover group-hover:scale-[1.03]"
               />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent_0%,rgba(7,7,6,0.86)_100%)] p-4 pt-10">
+                <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--color-brass-bright)]">
+                  Подбор шпона и массива
+                </span>
+              </div>
             </div>
             
             <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1">
-              <div className="media-surface group relative overflow-hidden rounded-md aspect-video md:aspect-auto">
+              <div className="media-surface group relative overflow-hidden rounded-md border border-white/10 aspect-video md:aspect-auto">
                 <img
                   src={materialFeatures[1].image}
                   alt={materialFeatures[1].alt}
@@ -67,17 +79,27 @@ export function MaterialsSection() {
                   height={1280}
                   loading="lazy"
                   decoding="async"
-                  className="image-monochrome h-full min-h-[12.5rem] w-full object-cover"
+                  className="editorial-photo h-full min-h-[12.5rem] w-full object-cover group-hover:scale-[1.03]"
                 />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent_0%,rgba(7,7,6,0.86)_100%)] p-3.5 pt-8">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--color-brass-bright)]">
+                    Несущая сталь и латунь
+                  </span>
+                </div>
               </div>
-              <div className="media-surface group relative overflow-hidden rounded-md aspect-video md:aspect-auto">
+              <div className="media-surface group relative overflow-hidden rounded-md border border-white/10 aspect-video md:aspect-auto">
                 <img
                   src={atmosphereImage.src}
                   alt={atmosphereImage.alt}
                   loading="lazy"
                   decoding="async"
-                  className="image-monochrome h-full min-h-[12.5rem] w-full object-cover"
+                  className="editorial-photo h-full min-h-[12.5rem] w-full object-cover group-hover:scale-[1.03]"
                 />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent_0%,rgba(7,7,6,0.86)_100%)] p-3.5 pt-8">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--color-brass-bright)]">
+                    Световые линии и камень
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -85,20 +107,20 @@ export function MaterialsSection() {
 
         <div className="col-span-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 border-t border-white/10 pt-12 mt-6">
           {customNodes.map((node, index) => (
-            <SectionReveal
-              key={index}
-              delay={0.08 * index}
-              className="flex flex-col space-y-4 p-5 rounded-md bg-[var(--color-graphite)]/40 border border-white/5 hover:border-white/10 transition-all duration-300"
-            >
-              <div className="p-2 w-fit rounded bg-black/40 border border-white/5">
-                {node.icon}
-              </div>
-              <h3 className="font-display text-lg text-white font-medium tracking-tight">
-                {node.title}
-              </h3>
-              <p className="text-xs md:text-sm leading-6 text-white/50">
-                {node.description}
-              </p>
+            <SectionReveal key={node.title} delay={0.08 * index} className="h-full">
+              <SpotlightCard className="group h-full rounded-md border border-white/8 bg-graphite/70 p-5 md:p-6 transition-colors duration-300 hover:border-brass/25">
+                <div className="space-y-4">
+                  <div className="p-2.5 w-fit rounded bg-black/45 border border-white/8">
+                    {node.icon}
+                  </div>
+                  <h3 className="font-display text-lg text-white font-medium tracking-tight group-hover:text-[var(--color-brass-bright)] transition-colors duration-300">
+                    {node.title}
+                  </h3>
+                  <p className="text-xs md:text-sm leading-6 text-white/58">
+                    {node.description}
+                  </p>
+                </div>
+              </SpotlightCard>
             </SectionReveal>
           ))}
         </div>
@@ -110,7 +132,9 @@ export function MaterialsSection() {
               delay={0.08 * index}
               className="pt-2"
             >
-              <p className="section-kicker text-[var(--color-brass)]">{feature.eyebrow}</p>
+              <p className="section-kicker text-[var(--color-brass)]">
+                {eyebrowLabels[feature.eyebrow] ?? feature.eyebrow}
+              </p>
               <h3 className="mt-4 max-w-[14ch] font-display text-[clamp(1.5rem,2.5vw,2.2rem)] leading-[1.05] tracking-display text-white">
                 {feature.title}
               </h3>

@@ -1,9 +1,13 @@
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, FileText, ChevronDown } from "lucide-react";
+import { useRef, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from "framer-motion";
+import { ArrowUpRight, Images } from "lucide-react";
 import type { GalleryItem } from "../types/site";
-import { requestContactIntent } from "../hooks/useContactIntent";
-import { useSmoothScroll } from "../hooks/useSmoothScroll";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 
 interface GalleryCardProps {
   item: GalleryItem;
@@ -12,225 +16,216 @@ interface GalleryCardProps {
 }
 
 const spanClassMap: Record<GalleryItem["span"], string> = {
-  feature: "w-[85vw] sm:w-[550px] md:w-[700px] flex-shrink-0 snap-start",
-  portrait: "w-[70vw] sm:w-[350px] md:w-[420px] flex-shrink-0 snap-start",
-  landscape: "w-[80vw] sm:w-[480px] md:w-[580px] flex-shrink-0 snap-start",
-  square: "w-[75vw] sm:w-[420px] md:w-[500px] flex-shrink-0 snap-start",
+  feature: "w-[85vw] sm:w-[550px] md:w-[680px] flex-shrink-0 snap-start",
+  portrait: "w-[76vw] sm:w-[370px] md:w-[430px] flex-shrink-0 snap-start",
+  landscape: "w-[82vw] sm:w-[480px] md:w-[580px] flex-shrink-0 snap-start",
+  square: "w-[78vw] sm:w-[420px] md:w-[500px] flex-shrink-0 snap-start",
 };
 
-const aspectClassMap: Record<GalleryItem["span"], string> = {
-  feature: "aspect-auto h-[28rem] md:h-[34rem]",
-  portrait: "aspect-auto h-[28rem] md:h-[34rem]",
-  landscape: "aspect-auto h-[28rem] md:h-[34rem]",
-  square: "aspect-auto h-[28rem] md:h-[34rem]",
+const categoryLabelMap: Record<string, string> = {
+  "Private Interior": "Частный интерьер",
+  HoReCa: "HoReCa",
+  Hospitality: "Общественные зоны",
+  Retail: "Retail",
+  "Details / Materials": "Детали и материалы",
 };
 
-const minHeightMap: Record<GalleryItem["span"], string> = {
-  feature: "h-full",
-  portrait: "h-full",
-  landscape: "h-full",
-  square: "h-full",
-};
+function extractMaterialTags(materials?: string): string[] {
+  if (!materials) return [];
+  return materials
+    .split(",")
+    .map((part) => part.replace(/\.$/, "").trim())
+    .filter((part) => part.length > 0)
+    .slice(0, 2)
+    .map((part) => (part.length > 34 ? `${part.slice(0, 32).trim()}…` : part));
+}
 
 export function GalleryCard({ item, index, onOpen }: GalleryCardProps) {
-  const [showMobileSpecs, setShowMobileSpecs] = useState(false);
-  const { scrollTo } = useSmoothScroll();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const glareRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number>(0);
+
+  const shouldReduceMotion = useReducedMotion();
+  const isFinePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
+  const enableTilt = isFinePointer && !shouldReduceMotion;
+
+  const rawRotateX = useMotionValue(0);
+  const rawRotateY = useMotionValue(0);
+  const rotateX = useSpring(rawRotateX, {
+    stiffness: 220,
+    damping: 24,
+    mass: 0.6,
+  });
+  const rotateY = useSpring(rawRotateY, {
+    stiffness: 220,
+    damping: 24,
+    mass: 0.6,
+  });
+
+  const totalPhotos = 1 + (item.images?.length ?? 0);
+  const materialTags = extractMaterialTags(item.materials);
+  const categoryLabel = categoryLabelMap[item.category] ?? item.category;
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!enableTilt || !cardRef.current) {
+      return;
+    }
+
+    const rect = cardRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      return;
+    }
+
+    const px = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    const py = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+
+    // Max tilt angle strictly ±4.5deg
+    rawRotateY.set((px - 0.5) * 9);
+    rawRotateX.set((0.5 - py) * 9);
+
+    const gx = event.clientX - rect.left;
+    const gy = event.clientY - rect.top;
+
+    if (!rafRef.current && glareRef.current) {
+      rafRef.current = window.requestAnimationFrame(() => {
+        if (glareRef.current) {
+          glareRef.current.style.setProperty("--gx", `${gx.toFixed(1)}px`);
+          glareRef.current.style.setProperty("--gy", `${gy.toFixed(1)}px`);
+        }
+        rafRef.current = 0;
+      });
+    }
+  };
+
+  const handlePointerLeave = () => {
+    if (!enableTilt) {
+      return;
+    }
+    rawRotateX.set(0);
+    rawRotateY.set(0);
+  };
 
   return (
-    <motion.article
+    <motion.div
       layout
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
+      exit={{ opacity: 0, scale: 0.96 }}
       transition={{
-        duration: 0.6,
-        delay: Math.min(index * 0.05, 0.2),
+        duration: 0.55,
+        delay: Math.min(index * 0.04, 0.2),
         ease: [0.22, 1, 0.36, 1],
       }}
-      onClick={() => onOpen(item)}
-      onKeyDown={(event) => {
-        if (event.target !== event.currentTarget) {
-          return;
-        }
-
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onOpen(item);
-        }
-      }}
-      role="button"
-      tabIndex={0}
-      className={`group relative isolate overflow-hidden rounded-md border border-white/5 bg-[var(--color-graphite)] cursor-pointer ${spanClassMap[item.span]}`}
+      style={enableTilt ? { perspective: 1100 } : undefined}
+      className={spanClassMap[item.span]}
     >
-      <div
-        className={`media-surface relative h-full w-full flex flex-col justify-between ${aspectClassMap[item.span]} ${minHeightMap[item.span]}`}
+      <motion.article
+        ref={cardRef}
+        onClick={() => onOpen(item)}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) {
+            return;
+          }
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onOpen(item);
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        aria-label={`${item.title} (${categoryLabel}). Открыть спецификацию и фотографии кейса`}
+        style={
+          enableTilt
+            ? {
+                rotateX,
+                rotateY,
+                transformStyle: "preserve-3d",
+              }
+            : undefined
+        }
+        className="group relative isolate flex h-[28.5rem] md:h-[34rem] w-full cursor-pointer flex-col justify-between overflow-hidden rounded-md border border-white/10 bg-[var(--color-graphite)] transition-colors duration-300 hover:border-brass/40"
       >
-        <div className="absolute inset-0 z-0 overflow-hidden">
+        <div className="absolute inset-0 z-0 overflow-hidden rounded-[inherit]">
           <img
             src={item.image}
             alt={item.alt}
-            className="image-monochrome h-full w-full object-cover transition duration-700 ease-editorial group-hover:scale-[1.04]"
+            className="editorial-photo h-full w-full object-cover group-hover:scale-[1.035]"
             loading="lazy"
             decoding="async"
-            sizes="(max-width: 640px) 85vw, (max-width: 768px) 550px, 700px"
+            sizes="(max-width: 640px) 85vw, (max-width: 768px) 550px, 680px"
           />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,7,6,0.1)_0%,rgba(7,7,6,0.48)_50%,rgba(7,7,6,0.96)_100%)]" />
-          <div className="absolute inset-x-0 top-0 h-px bg-white/10" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[linear-gradient(180deg,rgba(7,7,6,0.62)_0%,transparent_100%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_28%,rgba(7,7,6,0.66)_58%,rgba(7,7,6,0.95)_100%)]" />
         </div>
 
-        <div className="relative z-10 p-5 md:p-6 flex justify-between items-start pointer-events-none">
-          <span className="bg-black/60 backdrop-blur-md px-3 py-1 rounded text-[10px] uppercase tracking-widest text-[var(--color-brass)] border border-white/5">
-            {item.category}
+        <div
+          ref={glareRef}
+          aria-hidden="true"
+          style={
+            {
+              "--gx": "50%",
+              "--gy": "28%",
+              background:
+                "radial-gradient(440px circle at var(--gx) var(--gy), rgba(243, 238, 229, 0.17), rgba(197, 164, 109, 0.08) 40%, transparent 72%)",
+            } as React.CSSProperties
+          }
+          className="pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+        />
+
+        <div
+          style={enableTilt ? { transform: "translateZ(18px)" } : undefined}
+          className="pointer-events-none relative z-20 flex items-center justify-between gap-3 p-5 md:p-6"
+        >
+          <span className="rounded border border-white/12 bg-ink/72 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--color-brass-bright)] backdrop-blur-md">
+            {categoryLabel}
           </span>
-          <span className="text-[10px] font-mono text-white/30 hidden xl:block">
-            SYS_REF // {item.id.toUpperCase()}
-          </span>
+
+          {totalPhotos > 1 ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brass/35 bg-ink/78 px-3 py-1 text-[11px] font-medium text-[var(--color-white)] backdrop-blur-md">
+              <Images className="h-3.5 w-3.5 text-[var(--color-brass-bright)]" />
+              {totalPhotos} фото
+            </span>
+          ) : null}
         </div>
 
-        <div className="relative z-10 p-5 md:p-7 mt-auto">
-          <h3 className="font-display text-2xl md:text-3xl leading-[1.05] tracking-display text-white max-w-[15ch]">
+        <div
+          style={enableTilt ? { transform: "translateZ(24px)" } : undefined}
+          className="relative z-20 mt-auto p-5 md:p-7"
+        >
+          <h3 className="max-w-[17ch] font-display text-2xl md:text-3xl leading-[1.05] tracking-display text-[var(--color-white)] transition-colors duration-300 group-hover:text-[var(--color-brass-bright)]">
             {item.title}
           </h3>
-          <p className="mt-3 max-w-xl text-xs md:text-sm leading-6 text-white/60">
+
+          <p className="mt-2.5 line-clamp-2 sm:line-clamp-3 max-w-xl text-xs md:text-sm leading-6 text-[var(--color-muted)]">
             {item.description}
           </p>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowMobileSpecs(!showMobileSpecs);
-            }}
-            className="mt-4 flex xl:hidden items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--color-brass)] py-1.5"
-          >
-            <FileText className="h-3.5 w-3.5" />
-            {showMobileSpecs ? "Скрыть спецификацию" : "Спецификация кейса"}
-            <ChevronDown className={`h-3.5 w-3.5 transform transition-transform ${showMobileSpecs ? "rotate-180" : ""}`} />
-          </button>
-        </div>
-
-        <div className="absolute inset-0 z-20 bg-black/92 backdrop-blur-md p-6 md:p-8 flex flex-col justify-between opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-500 ease-editorial border border-[var(--color-brass)]/20 rounded-md hidden xl:flex">
-          <div>
-            <div className="border-b border-white/10 pb-4">
-              <span className="text-[10px] uppercase tracking-widest text-[var(--color-brass)]">
-                {item.category}
-              </span>
-              <h4 className="font-display text-xl text-white mt-1">
-                {item.title}
-              </h4>
+          {materialTags.length > 0 ? (
+            <div className="mt-3.5 flex flex-wrap gap-2">
+              {materialTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded border border-white/10 bg-ink/65 px-2.5 py-1 text-[11px] leading-none text-paper/82 backdrop-blur-sm"
+                >
+                  {tag}
+                </span>
+              ))}
             </div>
+          ) : null}
 
-            <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-xs">
-              <div className="border-l border-[var(--color-brass)]/30 pl-3">
-                <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block">
-                  цель проекта //
-                </span>
-                <p className="mt-1 text-white/80 leading-5">
-                  {item.task}
-                </p>
-              </div>
-
-              <div className="border-l border-[var(--color-brass)]/30 pl-3">
-                <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block">
-                  материалы //
-                </span>
-                <p className="mt-1 text-white/80 leading-5">
-                  {item.materials}
-                </p>
-              </div>
-
-              <div className="border-l border-[var(--color-brass)]/30 pl-3">
-                <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block">
-                  объем работ //
-                </span>
-                <p className="mt-1 text-white/80 leading-5">
-                  {item.scope}
-                </p>
-              </div>
-
-              <div className="border-l border-[var(--color-brass)]/30 pl-3">
-                <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block">
-                  результат //
-                </span>
-                <p className="mt-1 text-[var(--color-lime)] font-medium leading-5">
-                  {item.result}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-white/5 pt-4 flex justify-between items-center">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                scrollTo("#contact", { offset: -72 });
-                window.setTimeout(() => {
-                  requestContactIntent(`Здравствуйте! Хочу обсудить аналогичное решение для проекта: ${item.title}.\n`);
-                }, 450);
-              }}
-              className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-brass)] hover:text-white transition-colors duration-300"
-            >
-              обсудить аналогичное изделие
-              <ArrowUpRight className="h-4 w-4" />
-            </button>
+          <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3.5">
+            <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--color-brass-bright)] transition-colors duration-300 group-hover:text-[var(--color-white)]">
+              Смотреть кейс и узлы
+              <ArrowUpRight
+                className="h-3.5 w-3.5 transition-transform duration-300 ease-editorial group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                strokeWidth={2}
+              />
+            </span>
           </div>
         </div>
-
-        <AnimatePresence>
-          {showMobileSpecs && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.25, 1, 0.3, 1] }}
-              className="relative z-20 bg-black/95 p-5 border-t border-[var(--color-brass)]/30 w-full xl:hidden overflow-hidden"
-            >
-              <div className="space-y-4 text-xs">
-                <div>
-                  <span className="text-[9px] font-mono text-[var(--color-brass)] uppercase tracking-wider block">
-                    ЦЕЛЬ ПРОЕКТА
-                  </span>
-                  <p className="mt-1 text-white/70 leading-5">{item.task}</p>
-                </div>
-                <div>
-                  <span className="text-[9px] font-mono text-[var(--color-brass)] uppercase tracking-wider block">
-                    МАТЕРИАЛЫ
-                  </span>
-                  <p className="mt-1 text-white/70 leading-5">{item.materials}</p>
-                </div>
-                <div>
-                  <span className="text-[9px] font-mono text-[var(--color-brass)] uppercase tracking-wider block">
-                    ОБЪЕМ РАБОТ
-                  </span>
-                  <p className="mt-1 text-white/70 leading-5">{item.scope}</p>
-                </div>
-                <div>
-                  <span className="text-[9px] font-mono text-[var(--color-lime)] uppercase tracking-wider block">
-                    РЕЗУЛЬТАТ
-                  </span>
-                  <p className="mt-1 text-[var(--color-lime)] leading-5">{item.result}</p>
-                </div>
-
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      scrollTo("#contact", { offset: -72 });
-                      setShowMobileSpecs(false);
-                    }}
-                    className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white bg-[var(--color-brass)]/20 px-3 py-2 rounded border border-[var(--color-brass)]/30 w-full justify-center"
-                  >
-                    Заказать такое же
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </motion.article>
+      </motion.article>
+    </motion.div>
   );
 }

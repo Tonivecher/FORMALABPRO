@@ -3,6 +3,7 @@ import { audienceSegments } from "../../data/siteContent";
 import { requestContactIntent } from "../../hooks/useContactIntent";
 import { useSmoothScroll } from "../../hooks/useSmoothScroll";
 import { SectionReveal } from "../SectionReveal";
+import { SpotlightCard } from "../SpotlightCard";
 
 export function AudienceSection() {
   const { scrollTo } = useSmoothScroll();
@@ -27,48 +28,59 @@ export function AudienceSection() {
 
         <div className="mt-16 grid gap-6 md:grid-cols-2">
           {audienceSegments.map((segment, index) => (
-            <SectionReveal
-              key={segment.id}
-              delay={index * 0.08}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-md border border-white/5 bg-[var(--color-graphite)] p-6 md:p-8 transition-all duration-500 hover:border-white/15"
-            >
-              <div>
-                <h3 className="font-display text-2xl md:text-3xl tracking-tight text-white group-hover:text-[var(--color-brass)] transition-colors duration-300">
-                  {segment.title}
-                </h3>
-                <p className="mt-4 text-sm leading-7 text-white/60 min-h-[4rem]">
-                  {segment.description}
-                </p>
+            <SectionReveal key={segment.id} delay={index * 0.08} className="h-full">
+              <SpotlightCard className="group h-full rounded-md border border-white/8 bg-[var(--color-graphite)] p-6 md:p-8 transition-colors duration-300 hover:border-brass/25">
+                <div>
+                  <h3 className="font-display text-2xl md:text-3xl tracking-tight text-white group-hover:text-[var(--color-brass-bright)] transition-colors duration-300">
+                    {segment.title}
+                  </h3>
+                  <p className="mt-4 text-sm leading-7 text-white/65 min-h-[4rem]">
+                    {segment.description}
+                  </p>
 
-                <ul className="mt-6 space-y-3 border-t border-white/5 pt-6">
-                  {segment.points.map((point, idx) => (
-                    <li key={idx} className="flex items-center gap-2 text-xs md:text-sm text-white/70">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-brass)]" />
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                  <ul className="mt-6 space-y-3 border-t border-white/8 pt-6">
+                    {segment.points.map((point, idx) => (
+                      <li key={idx} className="flex items-center gap-2.5 text-xs md:text-sm text-white/75">
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rotate-45 bg-[var(--color-brass)]"
+                        />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
-              <div className="mt-8 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => {
-                    scrollTo("#contact", { offset: -72 });
-                    setTimeout(() => {
-                      requestContactIntent({
-                        projectType: segment.id === "architects" ? "other" : segment.id === "residential" ? "private" : segment.id,
-                      });
-                    }, 800);
-                  }}
-                  className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--color-brass)] hover:text-white transition duration-300"
-                >
-                  Обсудить {segment.id === "architects" ? "проект" : segment.id === "residential" ? "частный объект" : segment.id === "horeca" ? "HoReCa заказ" : "ритейл"}
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              <div className="absolute inset-x-0 bottom-0 h-1 bg-[linear-gradient(90deg,transparent_0%,rgba(197,164,109,0.3)_50%,transparent_100%)] opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                <div className="mt-8 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      scrollTo("#contact", { offset: -72 });
+                      setTimeout(() => {
+                        requestContactIntent({
+                          projectType:
+                            segment.id === "architects"
+                              ? "other"
+                              : segment.id === "residential"
+                                ? "private"
+                                : segment.id,
+                        });
+                      }, 800);
+                    }}
+                    className="group/btn inline-flex min-h-[2.5rem] items-center gap-2 whitespace-nowrap text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-brass)] hover:text-[var(--color-brass-bright)] transition-colors duration-300"
+                  >
+                    Обсудить{" "}
+                    {segment.id === "architects"
+                      ? "проект"
+                      : segment.id === "residential"
+                        ? "интерьер"
+                        : segment.id === "horeca"
+                          ? "HoReCa"
+                          : "ритейл"}
+                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
+                  </button>
+                </div>
+              </SpotlightCard>
             </SectionReveal>
           ))}
         </div>

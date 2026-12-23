@@ -13,10 +13,11 @@ Architects and interior designers ordering custom millwork need more than a phot
 
 ## Product proof
 
-- Production interface for desktop and mobile.
-- Project gallery with category filtering and detailed case views.
-- Client-side project brief validation and prefilled email handoff.
-- SEO metadata, Open Graph data, sitemap, robots rules and JSON-LD.
+- Production interface for desktop and mobile with architectural brass/walnut palette and full-color photography.
+- Multi-photo project gallery with category counters, spring filter indicator, 3D card tilt and lightbox case modal.
+- Interactive CAD joinery breakdown with accessible node hotspots and tolerance details.
+- Client-side project brief validation, one-click contact copy and prefilled email handoff.
+- Vector brand mark, web/iOS icons, SEO metadata, Open Graph data, sitemap, robots rules and JSON-LD.
 - Reduced-motion and keyboard-accessible interaction paths.
 
 ## How it works

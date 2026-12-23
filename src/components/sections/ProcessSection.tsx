@@ -20,15 +20,15 @@ function ProcessTimelineTracker({ containerRef }: ProcessTimelineTrackerProps) {
     <div className="mt-12 hidden lg:flex items-center gap-6">
       <div className="relative h-48 w-0.5 bg-white/10 rounded-full overflow-hidden">
         <motion.div
-          className="absolute inset-x-0 top-0 bg-[var(--color-lime)] origin-top rounded-full"
+          className="absolute inset-x-0 top-0 bg-[linear-gradient(180deg,var(--color-walnut)_0%,var(--color-brass)_55%,var(--color-brass-bright)_100%)] origin-top rounded-full"
           style={{ scaleY, height: "100%" }}
         />
       </div>
-      <div className="space-y-1 text-[10px] font-mono tracking-[0.2em] uppercase text-white/40">
-        <div className="text-[var(--color-lime)]">01 // START</div>
-        <div className="pt-12">04 // APPROVAL</div>
-        <div className="pt-12">06 // ATELIER</div>
-        <div className="pt-10">08 // INSTALL</div>
+      <div className="space-y-1 text-[11px] font-medium tracking-[0.18em] uppercase text-white/42">
+        <div className="text-[var(--color-brass-bright)]">01 · Бриф</div>
+        <div className="pt-12">04 · Выкрасы</div>
+        <div className="pt-12">06 · Цех</div>
+        <div className="pt-10">08 · Монтаж</div>
       </div>
     </div>
   );
@@ -72,24 +72,24 @@ export function ProcessSection() {
               className="group relative border-b border-white/5 pb-8 md:pb-10 last:border-b-0 last:pb-0"
             >
               <div className="flex items-center gap-3">
-                <span className="font-display text-xl md:text-2xl text-[var(--color-lime)] font-semibold">
+                <span className="font-display text-xl md:text-2xl text-[var(--color-brass)] group-hover:text-[var(--color-brass-bright)] transition-colors duration-300 font-semibold">
                   {step.number}
                 </span>
-                <span className="h-px w-6 bg-[var(--color-brass)]/30" />
-                <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-[var(--color-brass)]">
+                <span className="h-px w-6 bg-brass/35" />
+                <span className="text-[11px] font-medium uppercase tracking-[0.26em] text-[var(--color-muted)]">
                   {step.subtitle}
                 </span>
               </div>
 
-              <h3 className="mt-4 font-display text-2xl md:text-3xl tracking-tight text-white group-hover:text-[var(--color-brass)] transition-colors duration-300">
+              <h3 className="mt-4 font-display text-2xl md:text-3xl tracking-tight text-white group-hover:text-[var(--color-brass-bright)] transition-colors duration-300">
                 {step.title}
               </h3>
               
-              <p className="mt-4 text-xs md:text-sm leading-7 text-white/50 max-w-2xl">
+              <p className="mt-4 text-xs md:text-sm leading-7 text-white/55 max-w-2xl">
                 {step.description}
               </p>
 
-              <div className="absolute left-[-24px] top-0 bottom-0 w-0.5 bg-[var(--color-lime)] opacity-0 group-hover:opacity-100 transition-opacity duration-300 hidden lg:block" />
+              <div className="absolute left-[-24px] top-0 bottom-0 w-0.5 bg-[var(--color-brass)] opacity-0 group-hover:opacity-100 transition-opacity duration-300 hidden lg:block" />
             </SectionReveal>
           ))}
         </div>

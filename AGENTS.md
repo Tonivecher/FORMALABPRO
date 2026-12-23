@@ -14,11 +14,11 @@
 
 - `index.html`: точка входа, SEO-метатеги, Open Graph, канонические JSON-LD (`WebSite`, `Organization`, `LocalBusiness`, `FAQPage`) и пререндеренная семантическая разметка.
 - `src/App.tsx`, `src/components/V1Page.tsx`: корневой каркас и порядок секций.
-- `src/components/`: общие компоненты (`SiteHeader`, `HeroSection`, `GallerySection`, `GalleryCard`, `GalleryModal`, `EngineeringSection`, `ContactSection`, `ContactActions`, `AnimatedBackground`, `SmoothScrollProvider`).
+- `src/components/`: общие компоненты (`SiteHeader`, `HeroSection`, `GallerySection`, `GalleryCard`, `GalleryModal`, `EngineeringSection`, `ContactSection`, `ContactActions`, `MagneticButton`, `SpotlightCard`, `AnimatedBackground`, `SmoothScrollProvider`).
 - `src/components/sections/`: контентные секции (`AudienceSection`, `CapabilitiesSection`, `MaterialsSection`, `ProcessSection`, `TrustSection`, `SeoTextSection`, `FaqSection`).
 - `src/data/siteContent.ts`: все тексты, кейсы, FAQ и контакты. Вопросы и ответы FAQ должны совпадать с каноническим JSON-LD `FAQPage` в `index.html`.
 - `src/assets/fonts/`: локальные `.woff2`-шрифты.
-- `public/`: только используемая статика (`projects/`, `images/materials/`, `gallery/exposition-stand.webp`, `og-image.png`, `favicon.svg`, `robots.txt`, `sitemap.xml`).
+- `public/`: только используемая статика (`projects/`, `images/materials/`, `gallery/exposition-stand.webp`, `og-image.png`, `favicon.svg`, `apple-touch-icon.png`, `logo-mark.png`, `robots.txt`, `sitemap.xml`).
 - `raw-materials/`: локальный архив исходных фото и дополнительных ракурсов (`extra-angles/`, `NEW PHOTO/`). Каталог вне Git (`.gitignore`), удалять его нельзя.
 
 ## Правила контента и ассетов
@@ -42,6 +42,6 @@ npm run preview
 ```
 
 После деплоя проверять:
-- HTTP 200 на `https://formalabpro.tech/`, `https://www.formalabpro.tech/`, `/robots.txt`, `/sitemap.xml`;
+- HTTP 200 на `https://formalabpro.tech/`, `https://www.formalabpro.tech/`, `/robots.txt`, `/sitemap.xml`, `/favicon.svg`, `/apple-touch-icon.png`, `/logo-mark.png`;
 - обновление `Last-Modified` / `ETag` и хешей ассетов;
 - отсутствие 404 в Network и ошибок в Console на десктопе и мобильном.

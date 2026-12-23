@@ -1,5 +1,6 @@
 import { ShieldCheck, Layers, Eye, Users } from "lucide-react";
 import { SectionReveal } from "../SectionReveal";
+import { SpotlightCard } from "../SpotlightCard";
 
 export function TrustSection() {
   const trustPoints = [
@@ -26,7 +27,7 @@ export function TrustSection() {
   ];
 
   return (
-    <section id="trust" className="section-rule py-[var(--section-space)] bg-[var(--color-graphite)]/20 relative">
+    <section id="trust" className="section-rule py-[var(--section-space)] bg-graphite/20 relative">
       <div className="page-grid">
         <div className="grid grid-cols-12 gap-y-6">
           <SectionReveal className="col-span-12 lg:col-span-6">
@@ -45,26 +46,25 @@ export function TrustSection() {
 
         <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {trustPoints.map((point, index) => (
-            <SectionReveal
-              key={index}
-              delay={index * 0.08}
-              className="flex flex-col justify-between p-6 rounded-md bg-[var(--color-graphite)] border border-white/5 hover:border-white/10 transition-all duration-300"
-            >
-              <div>
-                <div className="p-3 w-fit rounded bg-black/40 border border-white/5 mb-6">
-                  {point.icon}
+            <SectionReveal key={point.title} delay={index * 0.08} className="h-full">
+              <SpotlightCard className="group h-full rounded-md border border-white/8 bg-[var(--color-graphite)] p-6 transition-colors duration-300 hover:border-brass/25">
+                <div>
+                  <div className="mb-6 flex items-center justify-between">
+                    <div className="p-3 w-fit rounded bg-black/45 border border-white/8">
+                      {point.icon}
+                    </div>
+                    <span className="text-xs font-medium tracking-[0.2em] text-brass/55">
+                      0{index + 1}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-lg text-white font-medium tracking-tight group-hover:text-[var(--color-brass-bright)] transition-colors duration-300">
+                    {point.title}
+                  </h3>
+                  <p className="mt-4 text-xs md:text-sm leading-6 text-white/58">
+                    {point.description}
+                  </p>
                 </div>
-                <h3 className="font-display text-lg text-white font-medium tracking-tight">
-                  {point.title}
-                </h3>
-                <p className="mt-4 text-xs md:text-sm leading-6 text-white/50">
-                  {point.description}
-                </p>
-              </div>
-
-              <div className="mt-8 text-[10px] font-mono text-white/10 tracking-widest">
-                CONTROL POINT // 0{index + 1}
-              </div>
+              </SpotlightCard>
             </SectionReveal>
           ))}
         </div>

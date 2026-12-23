@@ -1,6 +1,127 @@
-import { Mail } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Check, Copy, Mail } from "lucide-react";
 
 import { studioContacts } from "../data/siteContent";
+import { cn } from "../lib/utils";
+
+function copyTextWithFallback(text: string): void {
+  const execSucceeded = fallbackExecCopy(text);
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    void navigator.clipboard.writeText(text).catch(() => {
+      if (!execSucceeded) {
+        fallbackExecCopy(text);
+      }
+    });
+  }
+}
+
+function fallbackExecCopy(text: string): boolean {
+  if (typeof document === "undefined") {
+    return false;
+  }
+
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.top = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+interface CopyContactButtonProps {
+  value: string;
+  label: string;
+  idleText?: string;
+  className?: string;
+}
+
+export function CopyContactButton({
+  value,
+  label,
+  idleText = "Копировать",
+  className,
+}: CopyContactButtonProps) {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopy = () => {
+    copyTextWithFallback(value);
+    setCopied(true);
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+    }
+    timerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      timerRef.current = null;
+    }, 2000);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      aria-label={`Скопировать ${label}: ${value}`}
+      data-copied={copied ? "true" : "false"}
+      className={cn(
+        "relative inline-flex min-h-[2.15rem] items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase transition-[transform,border-color,background-color,color] duration-200 active:scale-95",
+        copied
+          ? "border-brass bg-brass/22 text-brass-bright"
+          : "border-white/15 bg-white/[0.04] text-muted hover:border-brass/50 hover:text-paper",
+        className,
+      )}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        {copied ? (
+          <motion.span
+            key="copied"
+            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.92 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className="inline-flex items-center gap-1.5"
+          >
+            <Check className="h-3.5 w-3.5 text-[var(--color-brass-bright)]" strokeWidth={2.2} />
+            <span>Скопировано ✓</span>
+          </motion.span>
+        ) : (
+          <motion.span
+            key="idle"
+            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.92 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className="inline-flex items-center gap-1.5"
+          >
+            <Copy className="h-3.5 w-3.5" strokeWidth={1.8} />
+            <span>{idleText}</span>
+          </motion.span>
+        )}
+      </AnimatePresence>
+      <span className="sr-only" aria-live="polite">
+        {copied ? `${label} ${value} скопирован в буфер обмена` : ""}
+      </span>
+    </button>
+  );
+}
 
 function WhatsAppIcon() {
   return (
@@ -79,28 +200,40 @@ function MapIcon() {
 
 export function ContactChannelLinks() {
   const mapClass =
-    "border-white/10 bg-white/[0.03] text-white/72 hover:border-[var(--color-brass)]/50 hover:text-[var(--color-brass)]";
+    "border-white/10 bg-white/[0.03] text-white/72 hover:border-brass/50 hover:text-[var(--color-brass-bright)]";
 
   return (
     <div className="space-y-5">
-      <div className="rounded-md border border-white/10 p-4">
-        <p className="text-xs leading-5 text-white/78">
-          Руководитель проекта: <span className="font-semibold">{studioContacts.director}</span>
+      <div className="rounded-md border border-white/10 bg-graphite/60 p-4">
+        <p className="text-xs leading-5 text-white/82">
+          Руководитель проекта: <span className="font-semibold text-[var(--color-white)]">{studioContacts.director}</span>
         </p>
-        <p className="mt-1 text-[11px] leading-5 text-white/46">
+        <p className="mt-1 text-[11px] leading-5 text-white/50">
           ТЗ, рабочие чертежи и сметы удобнее присылать на почту, а быстрые вопросы задавать по телефону или в мессенджерах.
         </p>
+        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-white/8 pt-3">
+          <CopyContactButton
+            value={studioContacts.email}
+            label="email"
+            idleText="Email · Копировать"
+          />
+          <CopyContactButton
+            value={studioContacts.phone}
+            label="телефон"
+            idleText="Телефон · Копировать"
+          />
+        </div>
       </div>
 
       {studioContacts.emailHref ? (
         <a
           href={studioContacts.emailHref}
-          className="group inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border border-[var(--color-brass)]/45 bg-[var(--color-brass)]/12 px-4 text-xs font-bold uppercase tracking-widest text-[var(--color-brass)] transition duration-200 hover:border-[var(--color-brass)]/70 active:scale-95"
+          className="group inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border border-brass/45 bg-brass/14 px-4 text-xs font-bold uppercase tracking-widest text-brass-bright transition-[transform,border-color,background-color] duration-200 hover:border-brass-bright hover:bg-brass/22 active:scale-[0.98]"
           aria-label={`Отправить email ${studioContacts.director}: ${studioContacts.email}`}
         >
           <Mail className="h-5 w-5" strokeWidth={1.8} />
           <span>Отправить email</span>
-          <span className="hidden text-[10px] normal-case tracking-normal opacity-70 sm:inline">
+          <span className="hidden text-[10px] normal-case tracking-normal opacity-75 sm:inline">
             {studioContacts.email}
           </span>
         </a>
@@ -109,7 +242,7 @@ export function ContactChannelLinks() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <a
           href={studioContacts.phoneHref ?? undefined}
-          className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[var(--color-brass)] px-3 text-xs font-bold uppercase tracking-widest text-[#070706] transition duration-200 hover:brightness-110 active:scale-95"
+          className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[var(--color-brass)] px-3 text-xs font-bold uppercase tracking-widest text-[#070706] transition-[transform,background-color] duration-200 hover:bg-[var(--color-brass-bright)] active:scale-95"
           aria-label={`Позвонить ${studioContacts.director}: ${studioContacts.phone}`}
         >
           <PhoneIcon />
@@ -120,7 +253,7 @@ export function ContactChannelLinks() {
           href={`${studioContacts.whatsappHref}?text=${encodeURIComponent("Здравствуйте. Хочу обсудить проект мебели с FORMALAB PRO.")}`}
           target="_blank"
           rel="noreferrer"
-          className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#25D366] px-3 text-xs font-bold uppercase tracking-widest text-[#07140b] transition duration-200 hover:brightness-110 active:scale-95"
+          className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#25D366] px-3 text-xs font-bold uppercase tracking-widest text-[#07140b] transition-transform duration-200 hover:brightness-110 active:scale-95"
           aria-label={`Написать ${studioContacts.director} в WhatsApp`}
         >
           <WhatsAppIcon />
@@ -131,7 +264,7 @@ export function ContactChannelLinks() {
           href={studioContacts.telegramHref}
           target="_blank"
           rel="noreferrer"
-          className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#229ED9] px-3 text-xs font-bold uppercase tracking-widest text-white transition duration-200 hover:brightness-110 active:scale-95"
+          className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#229ED9] px-3 text-xs font-bold uppercase tracking-widest text-white transition-transform duration-200 hover:brightness-110 active:scale-95"
           aria-label={`Написать ${studioContacts.director} в Telegram`}
         >
           <TelegramIcon />
@@ -140,7 +273,7 @@ export function ContactChannelLinks() {
 
         <a
           href={studioContacts.smsHref}
-          className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3 text-xs font-bold uppercase tracking-widest text-white transition duration-200 hover:border-white/30 active:scale-95"
+          className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3 text-xs font-bold uppercase tracking-widest text-white transition-[transform,border-color] duration-200 hover:border-white/30 active:scale-95"
           aria-label={`Отправить SMS на ${studioContacts.phone}`}
         >
           <SmsIcon />
@@ -153,7 +286,7 @@ export function ContactChannelLinks() {
           href={studioContacts.yandexMapsHref}
           target="_blank"
           rel="noreferrer"
-          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-4 text-[11px] font-bold uppercase tracking-widest transition duration-200 active:scale-95 ${mapClass}`}
+          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-4 text-[11px] font-bold uppercase tracking-widest transition-[transform,border-color,color] duration-200 active:scale-95 ${mapClass}`}
         >
           <MapIcon />
           Яндекс Карты
@@ -162,7 +295,7 @@ export function ContactChannelLinks() {
           href={studioContacts.twoGisHref}
           target="_blank"
           rel="noreferrer"
-          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-4 text-[11px] font-bold uppercase tracking-widest transition duration-200 active:scale-95 ${mapClass}`}
+          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-4 text-[11px] font-bold uppercase tracking-widest transition-[transform,border-color,color] duration-200 active:scale-95 ${mapClass}`}
         >
           <MapIcon />
           2ГИС
@@ -175,7 +308,7 @@ export function ContactChannelLinks() {
 export function FloatingContactDock() {
   return (
     <aside
-      className="fixed left-3 z-[80] flex items-center gap-2 rounded-full border border-white/12 bg-[#070706]/88 p-2 shadow-2xl backdrop-blur-xl sm:left-5"
+      className="fixed left-3 z-[80] flex items-center gap-2 rounded-full border border-white/12 bg-ink/88 p-2 shadow-2xl backdrop-blur-xl sm:left-5"
       style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)" }}
       aria-label="Быстрая связь с FORMALAB PRO"
     >
@@ -185,7 +318,7 @@ export function FloatingContactDock() {
       {studioContacts.emailHref ? (
         <a
           href={studioContacts.emailHref}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-brass)] text-[#070706] transition duration-200 hover:brightness-110 active:scale-95"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-brass)] text-[#070706] transition-[transform,background-color] duration-200 hover:bg-[var(--color-brass-bright)] active:scale-95"
           aria-label={`Отправить email ${studioContacts.director}: ${studioContacts.email}`}
           title="Email (предпочтительно)"
         >
@@ -194,7 +327,7 @@ export function FloatingContactDock() {
       ) : null}
       <a
         href={studioContacts.phoneHref ?? undefined}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white transition duration-200 hover:border-white/30 active:scale-95"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white transition-[transform,border-color] duration-200 hover:border-white/30 active:scale-95"
         aria-label={`Позвонить ${studioContacts.director}: ${studioContacts.phone}`}
         title="Позвонить"
       >
@@ -204,7 +337,7 @@ export function FloatingContactDock() {
         href={`${studioContacts.whatsappHref}?text=${encodeURIComponent("Здравствуйте. Хочу обсудить проект мебели с FORMALAB PRO.")}`}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#25D366] text-[#07140b] transition duration-200 hover:brightness-110 active:scale-95"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#25D366] text-[#07140b] transition-transform duration-200 hover:brightness-110 active:scale-95"
         aria-label={`Написать ${studioContacts.director} в WhatsApp`}
         title="WhatsApp"
       >
@@ -214,7 +347,7 @@ export function FloatingContactDock() {
         href={studioContacts.telegramHref}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#229ED9] text-white transition duration-200 hover:brightness-110 active:scale-95"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#229ED9] text-white transition-transform duration-200 hover:brightness-110 active:scale-95"
         aria-label={`Написать ${studioContacts.director} в Telegram`}
         title="Telegram"
       >

@@ -47,7 +47,16 @@
     --color-line: rgba(243, 238, 229, 0.1);
     --color-walnut: #8A6242;
     --color-brass: #C5A46D;
-    --color-lime: #D7FF3F;
+    --color-brass-bright: #DFC28F;
+    --color-alert: #F09A7A;
+    --rgb-black: 7 7 6;
+    --rgb-white: 243 238 229;
+    --rgb-graphite: 17 17 15;
+    --rgb-muted: 201 189 170;
+    --rgb-walnut: 138 98 66;
+    --rgb-brass: 197 164 109;
+    --rgb-brass-bright: 223 194 143;
+    --rgb-alert: 240 154 122;
     --section-space: clamp(5rem, 8vw, 8.5rem);
     --container-padding: clamp(1.25rem, 3vw, 2.75rem);
   }
@@ -97,6 +106,7 @@
     font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.05;
+    text-wrap: balance;
   }
 
   p {
@@ -198,17 +208,12 @@
   }
 
   .section-link {
-    @apply inline-flex items-center gap-3 text-[0.72rem] font-semibold uppercase tracking-[0.34em] text-white/70 transition duration-300 ease-editorial hover:text-white;
+    @apply inline-flex items-center gap-3 whitespace-nowrap text-[0.72rem] font-semibold uppercase tracking-[0.28em] text-white/75 transition-colors duration-300 ease-editorial hover:text-white;
   }
 
-  .image-monochrome {
-    filter: grayscale(1) saturate(0) contrast(1.1) brightness(0.78);
-    transition: filter 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .group:hover .image-monochrome,
-  .image-monochrome:hover {
-    filter: grayscale(0) saturate(1) contrast(1) brightness(0.95);
+  .editorial-photo {
+    filter: contrast(1.02) saturate(1.02);
+    transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .media-surface {
@@ -216,13 +221,56 @@
   }
 
   .field-error {
-    @apply mt-3 text-sm text-white/60;
+    @apply mt-2.5 text-xs font-medium text-[var(--color-alert)];
+  }
+
+  .spotlight-card {
+    --mx: 50%;
+    --my: 50%;
+  }
+
+  .spotlight-glow {
+    background: radial-gradient(
+      380px circle at var(--mx) var(--my),
+      rgba(197, 164, 109, 0.13),
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .spotlight-border {
+    padding: 1px;
+    background: radial-gradient(
+      260px circle at var(--mx) var(--my),
+      rgba(223, 194, 143, 0.52),
+      rgba(197, 164, 109, 0.16) 46%,
+      transparent 74%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-@media (hover: none), (pointer: coarse), (max-width: 767px) {
-  .image-monochrome {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .spotlight-card:hover .spotlight-glow,
+  .spotlight-card:hover .spotlight-border {
+    opacity: 1;
+  }
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .editorial-photo {
     transition: none;
+  }
+  .spotlight-glow,
+  .spotlight-border {
+    display: none;
   }
 }
 
