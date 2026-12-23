@@ -2,12 +2,6 @@ import { Mail } from "lucide-react";
 
 import { studioContacts } from "../data/siteContent";
 
-type ContactTone = "dark" | "light";
-
-interface ContactChannelLinksProps {
-  tone?: ContactTone;
-}
-
 function WhatsAppIcon() {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" className="h-5 w-5">
@@ -83,36 +77,26 @@ function MapIcon() {
   );
 }
 
-export function ContactChannelLinks({ tone = "dark" }: ContactChannelLinksProps) {
-  const isDark = tone === "dark";
-  const textClass = isDark ? "text-white/78" : "text-[#091423]/72";
-  const subtleClass = isDark ? "text-white/46" : "text-[#091423]/52";
-  const borderClass = isDark ? "border-white/10" : "border-[#091423]/12";
-  const mapClass = isDark
-    ? "border-white/10 bg-white/[0.03] text-white/72 hover:border-[var(--color-brass)]/50 hover:text-[var(--color-brass)]"
-    : "border-[#091423]/12 bg-white/45 text-[#091423]/70 hover:border-[#091423]/35 hover:text-[#091423]";
+export function ContactChannelLinks() {
+  const mapClass =
+    "border-white/10 bg-white/[0.03] text-white/72 hover:border-[var(--color-brass)]/50 hover:text-[var(--color-brass)]";
 
   return (
     <div className="space-y-5">
-      <div className={`rounded-md border ${borderClass} p-4`}>
-        <p className={`text-xs leading-5 ${textClass}`}>
+      <div className="rounded-md border border-white/10 p-4">
+        <p className="text-xs leading-5 text-white/78">
           Руководитель проекта: <span className="font-semibold">{studioContacts.director}</span>
         </p>
-        <p className={`mt-1 text-[11px] leading-5 ${subtleClass}`}>
-          Предпочтительно отправлять ТЗ, чертежи и сметы на email. Звонок и мессенджеры — для быстрых уточнений.
+        <p className="mt-1 text-[11px] leading-5 text-white/46">
+          ТЗ, рабочие чертежи и сметы удобнее присылать на почту, а быстрые вопросы задавать по телефону или в мессенджерах.
         </p>
       </div>
 
       {studioContacts.emailHref ? (
         <a
           href={studioContacts.emailHref}
-          className={`group inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border px-4 text-xs font-bold uppercase tracking-widest transition duration-200 active:scale-95 ${
-            isDark
-              ? "border-[var(--color-brass)]/45 bg-[var(--color-brass)]/12 text-[var(--color-brass)] hover:border-[var(--color-brass)]/70"
-              : "border-[#C6A461]/55 bg-[#C6A461]/16 text-[#091423] hover:border-[#091423]/35"
-          }`}
+          className="group inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border border-[var(--color-brass)]/45 bg-[var(--color-brass)]/12 px-4 text-xs font-bold uppercase tracking-widest text-[var(--color-brass)] transition duration-200 hover:border-[var(--color-brass)]/70 active:scale-95"
           aria-label={`Отправить email ${studioContacts.director}: ${studioContacts.email}`}
-          data-cursor="interactive"
         >
           <Mail className="h-5 w-5" strokeWidth={1.8} />
           <span>Отправить email</span>
@@ -127,7 +111,6 @@ export function ContactChannelLinks({ tone = "dark" }: ContactChannelLinksProps)
           href={studioContacts.phoneHref ?? undefined}
           className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[var(--color-brass)] px-3 text-xs font-bold uppercase tracking-widest text-[#070706] transition duration-200 hover:brightness-110 active:scale-95"
           aria-label={`Позвонить ${studioContacts.director}: ${studioContacts.phone}`}
-          data-cursor="interactive"
         >
           <PhoneIcon />
           <span>Звонок</span>
@@ -139,7 +122,6 @@ export function ContactChannelLinks({ tone = "dark" }: ContactChannelLinksProps)
           rel="noreferrer"
           className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#25D366] px-3 text-xs font-bold uppercase tracking-widest text-[#07140b] transition duration-200 hover:brightness-110 active:scale-95"
           aria-label={`Написать ${studioContacts.director} в WhatsApp`}
-          data-cursor="interactive"
         >
           <WhatsAppIcon />
           <span>WhatsApp</span>
@@ -151,7 +133,6 @@ export function ContactChannelLinks({ tone = "dark" }: ContactChannelLinksProps)
           rel="noreferrer"
           className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#229ED9] px-3 text-xs font-bold uppercase tracking-widest text-white transition duration-200 hover:brightness-110 active:scale-95"
           aria-label={`Написать ${studioContacts.director} в Telegram`}
-          data-cursor="interactive"
         >
           <TelegramIcon />
           <span>Telegram</span>
@@ -159,13 +140,8 @@ export function ContactChannelLinks({ tone = "dark" }: ContactChannelLinksProps)
 
         <a
           href={studioContacts.smsHref}
-          className={`group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border px-3 text-xs font-bold uppercase tracking-widest transition duration-200 active:scale-95 ${
-            isDark
-              ? "border-white/12 bg-white/[0.04] text-white hover:border-white/30"
-              : "border-[#091423]/15 bg-white/60 text-[#091423] hover:border-[#091423]/35"
-          }`}
+          className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3 text-xs font-bold uppercase tracking-widest text-white transition duration-200 hover:border-white/30 active:scale-95"
           aria-label={`Отправить SMS на ${studioContacts.phone}`}
-          data-cursor="interactive"
         >
           <SmsIcon />
           <span>SMS</span>
@@ -178,7 +154,6 @@ export function ContactChannelLinks({ tone = "dark" }: ContactChannelLinksProps)
           target="_blank"
           rel="noreferrer"
           className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-4 text-[11px] font-bold uppercase tracking-widest transition duration-200 active:scale-95 ${mapClass}`}
-          data-cursor="interactive"
         >
           <MapIcon />
           Яндекс Карты
@@ -188,7 +163,6 @@ export function ContactChannelLinks({ tone = "dark" }: ContactChannelLinksProps)
           target="_blank"
           rel="noreferrer"
           className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-4 text-[11px] font-bold uppercase tracking-widest transition duration-200 active:scale-95 ${mapClass}`}
-          data-cursor="interactive"
         >
           <MapIcon />
           2ГИС
@@ -214,7 +188,6 @@ export function FloatingContactDock() {
           className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-brass)] text-[#070706] transition duration-200 hover:brightness-110 active:scale-95"
           aria-label={`Отправить email ${studioContacts.director}: ${studioContacts.email}`}
           title="Email (предпочтительно)"
-          data-cursor="interactive"
         >
           <Mail className="h-5 w-5" strokeWidth={1.8} />
         </a>
@@ -224,7 +197,6 @@ export function FloatingContactDock() {
         className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white transition duration-200 hover:border-white/30 active:scale-95"
         aria-label={`Позвонить ${studioContacts.director}: ${studioContacts.phone}`}
         title="Позвонить"
-        data-cursor="interactive"
       >
         <PhoneIcon />
       </a>
@@ -235,7 +207,6 @@ export function FloatingContactDock() {
         className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#25D366] text-[#07140b] transition duration-200 hover:brightness-110 active:scale-95"
         aria-label={`Написать ${studioContacts.director} в WhatsApp`}
         title="WhatsApp"
-        data-cursor="interactive"
       >
         <WhatsAppIcon />
       </a>
@@ -246,7 +217,6 @@ export function FloatingContactDock() {
         className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#229ED9] text-white transition duration-200 hover:brightness-110 active:scale-95"
         aria-label={`Написать ${studioContacts.director} в Telegram`}
         title="Telegram"
-        data-cursor="interactive"
       >
         <TelegramIcon />
       </a>

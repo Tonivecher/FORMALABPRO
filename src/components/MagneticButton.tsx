@@ -85,7 +85,6 @@ export function MagneticButton({
         "inline-flex min-h-[3.25rem] items-center gap-3 rounded-md bg-white px-6 text-[0.72rem] font-semibold uppercase tracking-[0.34em] text-black transition-[transform,background-color,color] duration-300 ease-editorial hover:bg-white/86 disabled:pointer-events-none disabled:opacity-45",
         className,
       )}
-      data-cursor="interactive"
       {...props}
     >
       <span className="relative z-10">{children}</span>

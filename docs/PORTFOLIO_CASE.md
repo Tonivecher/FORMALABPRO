@@ -9,9 +9,7 @@ Production frontend for a custom furniture and architectural millwork studio.
 
 ## Why it exists
 
-Complex custom furniture needs more than a gallery. The product presents
-finished work, materials, engineering process and project constraints, then
-turns that context into a structured client brief.
+Architects and interior designers ordering custom millwork need more than a photo grid before sending drawings for estimation. We built this frontend so project teams can inspect completed installations, material tolerances, shop-drawing workflows, and site-assembly constraints, then submit a structured project brief directly to the engineering department.
 
 ## Product proof
 
@@ -41,6 +39,8 @@ reuse the same product information without forcing one component template.
 
 ## Stack
 
+The interface runs as a static React 19 and TypeScript application bundled with Vite and styled with Tailwind CSS. Framer Motion and Lenis handle viewport reveals and desktop smooth scrolling with automatic fallbacks for touch devices and reduced-motion preferences:
+
 - React 19 and TypeScript
 - Vite and Tailwind CSS
 - Framer Motion
@@ -49,12 +49,14 @@ reuse the same product information without forcing one component template.
 
 ## Run locally
 
+Install dependencies with npm and launch the local Vite development server to preview the interface with hot module replacement:
+
 ```bash
 npm install
 npm run dev
 ```
 
-Production build:
+Before deploying to static hosting, run the linter and production build to verify TypeScript types and bundle output:
 
 ```bash
 npm run lint
@@ -65,17 +67,16 @@ npm run build
 
 Verified from an isolated source checkout on 31 July 2026:
 
-- `npm run lint` — passed
-- `npm run build` — passed
-- live production endpoint — HTTP 200
+- `npm run lint`: passed
+- `npm run build`: passed
+- live production endpoint: HTTP 200
 
 This repository does not claim a backend, CRM integration or automated product
 test suite.
 
 ## Role
 
-Product framing, frontend architecture, interaction design, responsive
-implementation, content structure, production build and deployment handoff.
+We led product framing, frontend architecture, and interaction design across both visual modes, structured the Russian engineering copy and SEO schema markup, and delivered the responsive production build with static deployment handoff.
 
 ## Usage
 

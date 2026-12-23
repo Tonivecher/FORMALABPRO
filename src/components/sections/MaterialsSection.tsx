@@ -7,22 +7,22 @@ export function MaterialsSection() {
     {
       icon: <Compass className="h-5 w-5 text-[var(--color-brass)]" />,
       title: "Чистые стыки и зазоры",
-      description: "Координируем раскрой с лазерной точностью. Стыкуем дерево, камень и металл с минимальным технологическим зазором (до 1.5 мм) без видимого крепежа."
+      description: "Ведем раскрой на ЧПУ с допуском 0.5 мм. Стыкуем дерево, камень и металл с технологическим зазором 1-1.5 мм без видимого крепежа."
     },
     {
       icon: <Settings className="h-5 w-5 text-[var(--color-brass)]" />,
       title: "Радиусные детали и кромки",
-      description: "Выполняем сложные скругления и 3D-фрезеровку. Кромки шпонированных деталей проходят ручную калибровку и дошлифовку для идеальной гладкости."
+      description: "Выполняем гнутоклееные фасады и 3D-фрезеровку. Кромки шпонированных деталей доводим и шлифуем вручную перед грунтованием."
     },
     {
       icon: <ShieldAlert className="h-5 w-5 text-[var(--color-brass)]" />,
       title: "Нагрузочная выносливость",
-      description: "Рассчитываем жесткость каркаса и узлов под износостойкость. Мягкая мебель и направляющие тестируются на 100 000 циклов открываний."
+      description: "Рассчитываем жесткость каркаса и узлов под коммерческий трафик. Направляющие и петли рассчитаны на 100 000 циклов открываний."
     },
     {
       icon: <CheckCircle2 className="h-5 w-5 text-[var(--color-brass)]" />,
       title: "Контроль оттенка и рисунка",
-      description: "Делаем сквозной подбор листов шпона из одной пачки (кноля) на весь объект. Гарантируем отсутствие разнотона между стеновыми панелями и фасадами."
+      description: "Делаем сквозной подбор листов шпона из одной пачки (кноля) на весь объект. Сводим тон и направление волокна между стеновыми панелями и фасадами."
     }
   ];
 
@@ -56,8 +56,6 @@ export function MaterialsSection() {
                 decoding="async"
                 className="image-monochrome h-full min-h-[26rem] w-full object-cover"
               />
-              <div className="absolute bottom-4 left-4 z-10 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded text-[10px] uppercase tracking-widest text-[var(--color-brass)] border border-white/5">
-              </div>
             </div>
             
             <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1">
@@ -71,8 +69,6 @@ export function MaterialsSection() {
                   decoding="async"
                   className="image-monochrome h-full min-h-[12.5rem] w-full object-cover"
                 />
-                <div className="absolute bottom-4 left-4 z-10 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded text-[10px] uppercase tracking-widest text-[var(--color-brass)] border border-white/5">
-                </div>
               </div>
               <div className="media-surface group relative overflow-hidden rounded-md aspect-video md:aspect-auto">
                 <img
@@ -82,8 +78,6 @@ export function MaterialsSection() {
                   decoding="async"
                   className="image-monochrome h-full min-h-[12.5rem] w-full object-cover"
                 />
-                <div className="absolute bottom-4 left-4 z-10 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded text-[10px] uppercase tracking-widest text-[var(--color-brass)] border border-white/5">
-                </div>
               </div>
             </div>
           </div>

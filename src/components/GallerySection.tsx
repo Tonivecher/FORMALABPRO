@@ -106,7 +106,7 @@ export function GallerySection() {
 
           <SectionReveal className="col-span-12 lg:col-span-6 lg:col-start-7 lg:self-end">
             <p className="section-copy max-w-xl text-[var(--color-muted)]">
-              Каждое изделие — это решенная инженерная задача. Показываем не просто красивые ракурсы готовых интерьеров, а детально описываем материалы, объемы работ и полученный результат.
+              В каждой карточке объекта собраны исходная задача, спецификация материалов, конструкторский объем работ и итог монтажа на площадке.
             </p>
           </SectionReveal>
         </div>
@@ -126,7 +126,6 @@ export function GallerySection() {
                       ? "bg-[var(--color-brass)] text-black border-[var(--color-brass)]"
                       : "bg-[var(--color-graphite)] text-white/60 border-white/5 hover:text-white hover:border-white/20"
                   }`}
-                  data-cursor="interactive"
                 >
                   {filter.label}
                 </button>
@@ -140,7 +139,6 @@ export function GallerySection() {
             type="button"
             onClick={() => scroll("left")}
             className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-14 h-14 rounded-full bg-black/85 hover:bg-black backdrop-blur-md border border-white/20 hidden md:flex items-center justify-center text-white hover:text-[var(--color-brass)] transition-all duration-300 active:scale-90 shadow-[0_8px_32px_rgba(0,0,0,0.8)] opacity-95 hover:opacity-100"
-            data-cursor="interactive"
             aria-label="Листать назад"
           >
             <ChevronLeft className="h-6 w-6 text-white" strokeWidth={2.5} />
@@ -150,7 +148,6 @@ export function GallerySection() {
             type="button"
             onClick={() => scroll("right")}
             className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-14 h-14 rounded-full bg-black/85 hover:bg-black backdrop-blur-md border border-white/20 hidden md:flex items-center justify-center text-white hover:text-[var(--color-brass)] transition-all duration-300 active:scale-90 shadow-[0_8px_32px_rgba(0,0,0,0.8)] opacity-95 hover:opacity-100"
-            data-cursor="interactive"
             aria-label="Листать вперед"
           >
             <ChevronRight className="h-6 w-6 text-white" strokeWidth={2.5} />
@@ -183,7 +180,7 @@ export function GallerySection() {
         </div>
       </div>
 
-      <GalleryModal theme="v1" item={selectedItem} onClose={() => setSelectedItem(null)} />
+      <GalleryModal item={selectedItem} onClose={() => setSelectedItem(null)} />
     </section>
   );
 }

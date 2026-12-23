@@ -1,5 +1,5 @@
-import { ArrowDownRight, ArrowUpRight, ShieldCheck, Plus } from "lucide-react";
-import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
+import { ArrowDownRight, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 
 import { heroImage, heroMetrics } from "../data/siteContent";
 import { requestContactIntent } from "../hooks/useContactIntent";
@@ -8,12 +8,7 @@ import { MagneticButton } from "./MagneticButton";
 import { ParallaxHeroMedia } from "./ParallaxHeroMedia";
 import { SectionReveal } from "./SectionReveal";
 
-interface HeroSectionProps {
-  isDesktopView?: boolean;
-  setIsDesktopView?: (val: boolean) => void;
-}
-
-export function HeroSection({ isDesktopView = false, setIsDesktopView }: HeroSectionProps) {
+export function HeroSection() {
   const { scrollTo } = useSmoothScroll();
   const shouldReduceMotion = useReducedMotion();
 
@@ -35,14 +30,14 @@ export function HeroSection({ isDesktopView = false, setIsDesktopView }: HeroSec
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 1, delay: 0.8 }}
           >
-            55°45′N 37°37′E // MOSCOW
+            55°42'N 37°52'E // MOSCOW
           </motion.span>
           <motion.span
             initial={shouldReduceMotion ? {} : { opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 1, delay: 0.8 }}
           >
-            EF // ARCHITECTURAL MILLWORK LAB
+            FORMALAB PRO // ARCHITECTURAL MILLWORK LAB
           </motion.span>
         </div>
         <motion.div
@@ -73,20 +68,16 @@ export function HeroSection({ isDesktopView = false, setIsDesktopView }: HeroSec
 
           <SectionReveal delay={0.6}>
             <p className="mt-6 max-w-[34ch] text-base leading-8 text-[var(--color-muted)] sm:max-w-2xl md:text-xl md:leading-9">
-              {isDesktopView ? (
-                "Производим встроенные системы, кухни, гардеробные, стеновые панели, стойки, витрины и сложные столярные изделия — от инженерной проработки до монтажа на объекте."
-              ) : (
-                <span className="sm:hidden">
-                  Производим премиальные встроенные системы, кухни и сложные столярные изделия по проектам архитекторов — от КД до монтажа.
-                </span>
-              )}
+              <span className="sm:hidden">
+                Производим встроенные системы, кухни и сложные столярные изделия по проектам архитекторов: от чертежей КД до чистового монтажа.
+              </span>
               <span className="hidden sm:inline">
-                Производим встроенные системы, кухни, гардеробные, стеновые панели, стойки, витрины и сложные столярные изделия — от инженерной проработки до монтажа на объекте.
+                Производим встроенные системы, кухни, гардеробные, стеновые панели, стойки, витрины и сложные столярные изделия: от рабочих чертежей КД до сборки на объекте.
               </span>
             </p>
           </SectionReveal>
 
-          <SectionReveal delay={0.7} className={`mt-8 ${isDesktopView ? "block" : "hidden sm:block"}`}>
+          <SectionReveal delay={0.7} className="mt-8 hidden sm:block">
             <ul className="grid gap-3 sm:grid-cols-2 max-w-3xl border-l border-[var(--color-brass)]/30 pl-4 py-1">
               {proofLines.map((line, index) => (
                 <li key={index} className="flex items-start gap-2 text-xs md:text-sm text-white/60">
@@ -114,10 +105,7 @@ export function HeroSection({ isDesktopView = false, setIsDesktopView }: HeroSec
                   requestContactIntent({ hasDrawings: true });
                 }, 800);
               }}
-              className={`section-link border border-white/10 hover:border-white/30 px-5 py-3 rounded-full hover:bg-white/[0.02] ${
-                isDesktopView ? "inline-flex" : "hidden sm:inline-flex"
-              }`}
-              data-cursor="interactive"
+              className="section-link border border-white/10 hover:border-white/30 px-5 py-3 rounded-full hover:bg-white/[0.02] hidden sm:inline-flex"
             >
               Отправить чертежи на оценку
               <ArrowUpRight className="h-4 w-4" strokeWidth={1.6} />
@@ -127,56 +115,15 @@ export function HeroSection({ isDesktopView = false, setIsDesktopView }: HeroSec
               type="button"
               onClick={() => scrollTo("#gallery", { offset: -48 })}
               className="section-link group w-full justify-start py-2 hover:text-white sm:w-auto"
-              data-cursor="interactive"
             >
               Смотреть объекты
               <ArrowDownRight className="h-4 w-4 transition duration-300 group-hover:translate-x-1 group-hover:translate-y-1" strokeWidth={1.6} />
             </button>
-
-            {setIsDesktopView && (
-              <div className="w-full sm:hidden mt-4 pt-4 border-t border-white/5 flex items-center justify-between">
-                <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/30">
-                  VIEW_MODE //
-                </span>
-                
-                <button
-                  type="button"
-                  onClick={() => setIsDesktopView(!isDesktopView)}
-                  className="inline-flex items-center gap-2.5 text-[9px] font-mono uppercase tracking-widest text-[var(--color-brass)] active:opacity-75 transition-opacity duration-300"
-                  data-cursor="interactive"
-                >
-                  <div className="relative overflow-hidden h-5 flex items-center pr-1 border-b border-[var(--color-brass)]/30 pb-0.5">
-                    <AnimatePresence mode="wait">
-                      <motion.span
-                        key={isDesktopView ? "desktop" : "mobile"}
-                        initial={{ y: 8, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        exit={{ y: -8, opacity: 0 }}
-                        transition={{ duration: 0.22, ease: "easeInOut" }}
-                        className="inline-block lowercase text-[10px] tracking-wider"
-                      >
-                        {isDesktopView ? "desktop view" : "mobile view"}
-                      </motion.span>
-                    </AnimatePresence>
-                  </div>
-                  
-                  <motion.div
-                    animate={{ rotate: isDesktopView ? 45 : 0 }}
-                    transition={{ duration: 0.3, ease: "easeOut" }}
-                    className="p-1 rounded-full bg-white/[0.03] border border-white/10 flex items-center justify-center"
-                  >
-                    <Plus className="h-3 w-3 text-[var(--color-brass)]" strokeWidth={1.8} />
-                  </motion.div>
-                </button>
-              </div>
-            )}
           </SectionReveal>
         </div>
 
         <SectionReveal
-          className={`col-span-12 self-end lg:col-span-4 lg:col-start-9 lg:pl-6 ${
-            isDesktopView ? "block" : "hidden lg:block"
-          }`}
+          className="col-span-12 self-end lg:col-span-4 lg:col-start-9 lg:pl-6 hidden lg:block"
           delay={0.7}
           y={20}
         >
@@ -186,7 +133,7 @@ export function HeroSection({ isDesktopView = false, setIsDesktopView }: HeroSec
               гарантия уровня
             </p>
             <p className="mt-4 text-xs leading-6 text-white/50 uppercase tracking-[0.16em]">
-              Чистые плоскости. Спокойный ритм. Материалы без дешевого декоративного шума. Конструкторский надзор над каждым узлом примыкания.
+              Выверяем геометрию плоскостей, подбираем шпон из одной пачки и контролируем каждый узел примыкания от чертежа КД до монтажа.
             </p>
           </div>
         </SectionReveal>
@@ -198,11 +145,7 @@ export function HeroSection({ isDesktopView = false, setIsDesktopView }: HeroSec
                 <p className="text-xs uppercase tracking-[0.24em] text-[var(--color-brass)] font-semibold">
                   {metric.value}
                 </p>
-                <p
-                  className={`mt-3 max-w-sm text-xs md:text-sm leading-6 text-white/60 ${
-                    isDesktopView ? "block" : "hidden md:block"
-                  }`}
-                >
+                <p className="mt-3 max-w-sm text-xs md:text-sm leading-6 text-white/60 hidden md:block">
                   {metric.label}
                 </p>
               </SectionReveal>

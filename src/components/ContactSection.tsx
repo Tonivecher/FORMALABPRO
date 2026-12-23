@@ -131,7 +131,6 @@ export function ContactSection() {
                 <a
                   href={studioContacts.emailHref}
                   className="mt-4 inline-block font-sans text-xl font-semibold tracking-normal text-white/90 hover:text-[var(--color-brass)] transition duration-300 md:text-2xl"
-                  data-cursor="interactive"
                 >
                   {studioContacts.email}
                 </a>
@@ -151,7 +150,6 @@ export function ContactSection() {
                 <a
                   href={studioContacts.phoneHref}
                   className="mt-4 inline-block font-display text-xl md:text-2xl tracking-[-0.05em] text-white/90 hover:text-[var(--color-brass)] transition duration-300"
-                  data-cursor="interactive"
                 >
                   {studioContacts.phone}
                 </a>
@@ -169,7 +167,7 @@ export function ContactSection() {
               </p>
             </div>
 
-            <ContactChannelLinks tone="dark" />
+            <ContactChannelLinks />
           </div>
         </SectionReveal>
 
@@ -198,7 +196,6 @@ export function ContactSection() {
                   value={values.name}
                   onChange={handleChange("name")}
                   placeholder="Представьтесь, пожалуйста"
-                  data-cursor="interactive"
                   className="w-full bg-transparent border-b border-white/10 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
                 />
                 {errors.name ? <p id="contact-name-error" className="field-error text-[var(--color-lime)]">{errors.name}</p> : null}
@@ -217,7 +214,6 @@ export function ContactSection() {
                   value={values.contact}
                   onChange={handleChange("contact")}
                   placeholder="Для отправки расчетов и вопросов"
-                  data-cursor="interactive"
                   className="w-full bg-transparent border-b border-white/10 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
                 />
                 {errors.contact ? <p id="contact-contact-error" className="field-error text-[var(--color-lime)]">{errors.contact}</p> : null}
@@ -234,7 +230,6 @@ export function ContactSection() {
                   aria-errormessage={errors.projectType ? "contact-project-type-error" : undefined}
                   value={values.projectType}
                   onChange={handleChange("projectType")}
-                  data-cursor="interactive"
                   className="w-full bg-[var(--color-black)] border border-white/10 rounded px-3 py-3 text-sm text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
                 >
                   <option value="">Выберите категорию объекта</option>
@@ -258,7 +253,6 @@ export function ContactSection() {
                     value={values.location}
                     onChange={handleChange("location")}
                     placeholder="Например: Москва"
-                    data-cursor="interactive"
                     className="w-full bg-transparent border-b border-white/10 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
                   />
                 </div>
@@ -271,8 +265,7 @@ export function ContactSection() {
                     name="timeframe"
                     value={values.timeframe}
                     onChange={handleChange("timeframe")}
-                    placeholder="Например: сентябрь 2026"
-                    data-cursor="interactive"
+                    placeholder="Например: в течение 2 месяцев"
                     className="w-full bg-transparent border-b border-white/10 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
                   />
                 </div>
@@ -290,14 +283,13 @@ export function ContactSection() {
                   value={values.scope}
                   onChange={handleChange("scope")}
                   placeholder="Например: встроенный шкаф, барная стойка"
-                  data-cursor="interactive"
                   className="w-full bg-transparent border-b border-white/10 py-2.5 text-white outline-none focus:border-[var(--color-brass)] transition duration-200"
                 />
                 {errors.scope ? <p id="contact-scope-error" className="field-error text-[var(--color-lime)]">{errors.scope}</p> : null}
               </div>
 
               <div className="pt-2">
-                <label className="flex items-center gap-3 select-none" data-cursor="interactive">
+                <label className="flex items-center gap-3 select-none">
                   <input
                     ref={drawingsRef}
                     type="checkbox"
@@ -322,7 +314,6 @@ export function ContactSection() {
                   value={values.message}
                   onChange={handleChange("message")}
                   placeholder="Опишите особенности проекта, требования к материалам или стыкам..."
-                  data-cursor="interactive"
                   className="w-full bg-transparent border border-white/10 rounded p-3 text-sm text-white outline-none focus:border-[var(--color-brass)] transition duration-200 min-h-[6rem] resize-y"
                 />
               </div>
@@ -351,13 +342,12 @@ export function ContactSection() {
 
         <div className="col-span-12 border-t border-white/10 pt-6">
           <p className="text-[10px] font-bold tracking-[0.28em] text-white/28 md:text-right">
-            <span className="uppercase">Дизайн, разработка и AI-интеграция —</span>{" "}
+            <span className="uppercase">Дизайн, разработка и AI-интеграция:</span>{" "}
             <a
               href={developerCredit.telegramHref}
               target="_blank"
               rel="noreferrer"
               className="tracking-[0.16em] text-white/45 transition duration-300 hover:text-[var(--color-brass)]"
-              data-cursor="interactive"
             >
               {developerCredit.name}
             </a>

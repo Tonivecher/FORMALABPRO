@@ -11,26 +11,8 @@ export function FaqSection() {
     setActiveIndex(activeIndex === index ? null : index);
   };
 
-  const schemaMarkup = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": faqItems.map((item) => ({
-      "@type": "Question",
-      "name": item.question,
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": item.answer
-      }
-    }))
-  };
-
   return (
     <section id="faq" className="section-rule py-[var(--section-space)] bg-[var(--color-black)] relative">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaMarkup) }}
-      />
-
       <div className="page-grid grid grid-cols-12 gap-y-12 lg:gap-x-10">
         
         <div className="col-span-12 lg:col-span-4 lg:sticky lg:top-32 lg:h-fit self-start">
@@ -40,7 +22,7 @@ export function FaqSection() {
               Ответы на ключевые вопросы.
             </h2>
             <p className="mt-6 text-sm md:text-base leading-8 text-[var(--color-muted)] max-w-sm">
-              Собрали подробные ответы касательно проектирования, производства, образцов материалов, договорных сроков и монтажа мебельных систем.
+              Отвечаем на частые вопросы о рабочих чертежах КД, выборе материалов, сроках производства и монтаже на объекте.
             </p>
           </SectionReveal>
         </div>
@@ -63,7 +45,6 @@ export function FaqSection() {
                   aria-controls={`faq-answer-${index}`}
                   onClick={() => toggleIndex(index)}
                   className="flex w-full items-start justify-between py-4 text-left transition-colors duration-300 group"
-                  data-cursor="interactive"
                 >
                   <span className="font-display text-lg md:text-xl text-white group-hover:text-[var(--color-brass)] transition-colors duration-300 pr-4">
                     {item.question}

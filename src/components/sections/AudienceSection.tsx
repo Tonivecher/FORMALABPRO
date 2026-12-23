@@ -20,7 +20,7 @@ export function AudienceSection() {
 
           <SectionReveal className="min-w-0">
             <p className="section-copy max-w-none text-[var(--color-muted)]">
-              Мы не просто изготавливаем мебель — мы создаем архитектурные узлы, встроенные системы и износостойкое коммерческое наполнение. Позиционируем себя как надежного партнера, говорящего на языке чертежей и проектной дисциплины.
+              Проектируем и собираем встроенные мебельные системы, сложные узлы примыкания и коммерческое оборудование для залов с высокой нагрузкой. Работаем по чертежам архитектурных бюро, выпускаем рабочую документацию КД и ведем объект до чистового монтажа.
             </p>
           </SectionReveal>
         </div>
@@ -32,9 +32,6 @@ export function AudienceSection() {
               delay={index * 0.08}
               className="group relative flex flex-col justify-between overflow-hidden rounded-md border border-white/5 bg-[var(--color-graphite)] p-6 md:p-8 transition-all duration-500 hover:border-white/15"
             >
-              <div className="absolute top-6 right-6 font-display text-sm text-[var(--color-lime)] opacity-60">
-              </div>
-
               <div>
                 <h3 className="font-display text-2xl md:text-3xl tracking-tight text-white group-hover:text-[var(--color-brass)] transition-colors duration-300">
                   {segment.title}
@@ -65,7 +62,6 @@ export function AudienceSection() {
                     }, 800);
                   }}
                   className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--color-brass)] hover:text-white transition duration-300"
-                  data-cursor="interactive"
                 >
                   Обсудить {segment.id === "architects" ? "проект" : segment.id === "residential" ? "частный объект" : segment.id === "horeca" ? "HoReCa заказ" : "ритейл"}
                   <ArrowUpRight className="h-3.5 w-3.5" />

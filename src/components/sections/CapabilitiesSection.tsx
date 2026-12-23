@@ -42,10 +42,7 @@ export function CapabilitiesSection() {
               className="group relative flex flex-col justify-between overflow-hidden rounded-md border border-white/5 bg-[var(--color-graphite)] p-5 md:p-6 transition-all duration-300 hover:border-white/10 hover:-translate-y-1"
             >
               <div>
-                <span className="text-[0.62rem] uppercase tracking-[0.3em] text-[var(--color-lime)] opacity-80 block">
-                </span>
-
-                <h3 className="mt-4 font-display text-lg md:text-xl tracking-tight text-white leading-tight min-h-[2.8rem]">
+                <h3 className="font-display text-lg md:text-xl tracking-tight text-white leading-tight min-h-[2.8rem]">
                   {item.title}
                 </h3>
 
@@ -73,7 +70,6 @@ export function CapabilitiesSection() {
                     }, 450);
                   }}
                   className="inline-flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-[var(--color-muted)] hover:text-white transition duration-300"
-                  data-cursor="interactive"
                 >
                   оценить проект
                   <ArrowUpRight className="h-3 w-3" />

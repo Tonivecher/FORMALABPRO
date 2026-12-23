@@ -8,7 +8,7 @@
 
 @font-face {
   font-family: "Manrope";
-  src: url("./assets/fonts/Manrope/Manrope-Regular.ttf") format("truetype");
+  src: url("./assets/fonts/Manrope/Manrope-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -16,7 +16,7 @@
 
 @font-face {
   font-family: "Manrope";
-  src: url("./assets/fonts/Manrope/Manrope-SemiBold.ttf") format("truetype");
+  src: url("./assets/fonts/Manrope/Manrope-SemiBold.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -24,7 +24,7 @@
 
 @font-face {
   font-family: "Manrope";
-  src: url("./assets/fonts/Manrope/Manrope-Bold.ttf") format("truetype");
+  src: url("./assets/fonts/Manrope/Manrope-Bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -156,18 +156,6 @@
     background: rgba(244, 241, 235, 0.16);
     color: var(--color-white);
   }
-
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    html,
-    body,
-    a,
-    button,
-    input,
-    textarea,
-    label {
-      cursor: none;
-    }
-  }
 }
 
 @layer components {
@@ -239,8 +227,7 @@
 }
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  .theme-v1 > section:nth-of-type(n + 4),
-  .theme-v2 > section:nth-of-type(n + 4) {
+  .theme-v1 > section:nth-of-type(n + 4) {
     content-visibility: auto;
     contain-intrinsic-size: auto 64rem;
   }

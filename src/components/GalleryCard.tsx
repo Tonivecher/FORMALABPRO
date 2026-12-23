@@ -102,7 +102,6 @@ export function GalleryCard({ item, index, onOpen }: GalleryCardProps) {
               setShowMobileSpecs(!showMobileSpecs);
             }}
             className="mt-4 flex xl:hidden items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--color-brass)] py-1.5"
-            data-cursor="interactive"
           >
             <FileText className="h-3.5 w-3.5" />
             {showMobileSpecs ? "Скрыть спецификацию" : "Спецификация кейса"}
@@ -112,17 +111,13 @@ export function GalleryCard({ item, index, onOpen }: GalleryCardProps) {
 
         <div className="absolute inset-0 z-20 bg-black/92 backdrop-blur-md p-6 md:p-8 flex flex-col justify-between opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-500 ease-editorial border border-[var(--color-brass)]/20 rounded-md hidden xl:flex">
           <div>
-            <div className="flex justify-between items-center border-b border-white/10 pb-4">
-              <div>
-                <span className="text-[10px] uppercase tracking-widest text-[var(--color-brass)]">
-                  {item.category}
-                </span>
-                <h4 className="font-display text-xl text-white mt-1">
-                  {item.title}
-                </h4>
-              </div>
-              <span className="text-[10px] font-mono text-white/30">
+            <div className="border-b border-white/10 pb-4">
+              <span className="text-[10px] uppercase tracking-widest text-[var(--color-brass)]">
+                {item.category}
               </span>
+              <h4 className="font-display text-xl text-white mt-1">
+                {item.title}
+              </h4>
             </div>
 
             <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-xs">
@@ -175,7 +170,6 @@ export function GalleryCard({ item, index, onOpen }: GalleryCardProps) {
                 }, 450);
               }}
               className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-brass)] hover:text-white transition-colors duration-300"
-              data-cursor="interactive"
             >
               обсудить аналогичное изделие
               <ArrowUpRight className="h-4 w-4" />

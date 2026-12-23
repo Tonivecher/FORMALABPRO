@@ -17,7 +17,7 @@ export default defineConfig({
           }
 
           if (
-            id.includes("node_modules/@studio-freight/lenis") ||
+            id.includes("node_modules/lenis") ||
             id.includes("node_modules/clsx") ||
             id.includes("node_modules/tailwind-merge") ||
             id.includes("node_modules/lucide-react")

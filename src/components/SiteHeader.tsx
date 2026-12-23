@@ -7,12 +7,7 @@ import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useSmoothScroll } from "../hooks/useSmoothScroll";
 import { MagneticButton } from "./MagneticButton";
 
-interface SiteHeaderProps {
-  isDesktopView?: boolean;
-  setIsDesktopView?: (val: boolean) => void;
-}
-
-export function SiteHeader({ isDesktopView = false, setIsDesktopView }: SiteHeaderProps) {
+export function SiteHeader() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
@@ -100,7 +95,6 @@ export function SiteHeader({ isDesktopView = false, setIsDesktopView }: SiteHead
             }}
             className="col-span-8 flex min-w-0 flex-col items-start text-left md:col-span-4 z-50"
             aria-label={`PREMIUM FURNITURE ATELIER ${studioName}. Вернуться к началу страницы`}
-            data-cursor="interactive"
           >
             <span className="text-[0.65rem] uppercase tracking-[0.42em] text-white/40">
               premium furniture atelier
@@ -110,20 +104,13 @@ export function SiteHeader({ isDesktopView = false, setIsDesktopView }: SiteHead
             </span>
           </button>
 
-          <nav
-            className={`col-span-4 items-center justify-center gap-8 md:col-span-5 md:flex xl:gap-10 ${
-              isDesktopView
-                ? "flex flex-wrap col-span-12 py-3 justify-center border-t border-white/5 mt-3 sm:border-0 sm:mt-0 sm:col-span-4 sm:flex"
-                : "hidden"
-            }`}
-          >
+          <nav className="hidden col-span-4 items-center justify-center gap-8 md:col-span-5 md:flex xl:gap-10">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => scrollTo(`#${item.id}`, { offset: -80 })}
                 className="relative text-[0.72rem] uppercase tracking-[0.34em] text-white/54 transition duration-300 ease-editorial hover:text-white"
-                data-cursor="interactive"
               >
                 {item.label}
               </button>
@@ -150,7 +137,6 @@ export function SiteHeader({ isDesktopView = false, setIsDesktopView }: SiteHead
               aria-label={isMobileMenuOpen ? "Закрыть меню" : "Открыть меню"}
               aria-controls={mobileMenuId}
               aria-expanded={isMobileMenuOpen}
-              data-cursor="interactive"
             >
               {isMobileMenuOpen ? (
                 <X className="h-5 w-5" strokeWidth={1.6} />
@@ -176,7 +162,7 @@ export function SiteHeader({ isDesktopView = false, setIsDesktopView }: SiteHead
             className="fixed inset-0 z-40 bg-black/98 backdrop-blur-2xl flex flex-col justify-between p-6 pt-32 pb-8 md:hidden"
           >
             <div className="flex justify-between text-[9px] font-mono tracking-widest text-white/30 uppercase border-b border-white/5 pb-4">
-              <span>55°45′N 37°37′E // MOSCOW</span>
+              <span>55°42′N 37°52′E // MOSCOW</span>
               <span>MENU // REV_1.2</span>
             </div>
 
@@ -202,20 +188,6 @@ export function SiteHeader({ isDesktopView = false, setIsDesktopView }: SiteHead
             </nav>
 
             <div className="space-y-6 pt-6 border-t border-white/5">
-              {setIsDesktopView && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    setIsDesktopView(!isDesktopView);
-                  }}
-                  className="w-full flex items-center justify-between border border-[var(--color-brass)]/20 bg-white/[0.02] px-4 py-3.5 rounded text-[9px] font-mono font-bold uppercase tracking-widest text-[var(--color-brass)] hover:bg-white/[0.04] active:scale-98 transition-all duration-300"
-                >
-                  <span>РЕЖИМ ОТОБРАЖЕНИЯ: {isDesktopView ? "DESKTOP" : "MOBILE"}</span>
-                  <span className="flex items-center gap-1">СМЕНИТЬ</span>
-                </button>
-              )}
-
               <div className="flex flex-col gap-1.5">
                 <span className="text-[9px] font-mono tracking-widest text-[var(--color-brass)] uppercase font-bold">
                   ПРЕМИАЛЬНОЕ МЕБЕЛЬНОЕ АТЕЛЬЕ
