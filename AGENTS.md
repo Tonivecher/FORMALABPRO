@@ -8,13 +8,14 @@
 - Tailwind CSS 3.4 + PostCSS
 - Framer Motion (анимации появления и модальных окон)
 - `lenis` (плавный скролл на десктопе с автоотключением на touch и `prefers-reduced-motion`)
-- Локальные шрифты в формате `.woff2` (`Roundex`, `Manrope`)
+- Локальные шрифты в формате `.woff2` (`PP Editorial Old` + кириллический компаньон, `Roundex`, `Lay Grotesk` + `Manrope Variable`)
+- Кастомный геометрический векторный логотип-шрифт `FORMALAB PRO` с углами запила 45° (`FormalabWordmark`)
 
 ## Структура проекта
 
-- `index.html`: точка входа, SEO-метатеги, Open Graph, канонические JSON-LD (`WebSite`, `Organization`, `LocalBusiness`, `FAQPage`) и пререндеренная семантическая разметка.
-- `src/App.tsx`, `src/components/V1Page.tsx`: корневой каркас и порядок секций.
-- `src/components/`: общие компоненты (`SiteHeader`, `HeroSection`, `GallerySection`, `GalleryCard`, `GalleryModal`, `EngineeringSection`, `ContactSection`, `ContactActions`, `MagneticButton`, `SpotlightCard`, `AnimatedBackground`, `SmoothScrollProvider`).
+- `index.html`, `scripts/generate-pages.mjs`: главная страница и генератор профильных посадочных страниц услуг + `/privacy/`, SEO-метатеги, Open Graph, канонические JSON-LD (`WebSite`, `Organization`, `LocalBusiness`, `Service`, `BreadcrumbList`, `FAQPage`) и пререндеренная семантическая разметка.
+- `src/App.tsx`, `src/components/V1Page.tsx`, `src/components/LandingPageView.tsx`: корневой каркас главной и внутренних страниц.
+- `src/components/`: общие компоненты (`SiteHeader`, `FormalabWordmark`, `HeroSection`, `EditorialHeading`, `LinkLadder`, `AtollScrambleText`, `AtollLiquidMedia`, `GallerySection`, `GalleryCard`, `GalleryModal`, `EngineeringSection`, `ContactSection`, `ContactActions`, `MagneticButton`, `SpotlightCard`, `AnimatedBackground`, `SmoothScrollProvider`).
 - `src/components/sections/`: контентные секции (`AudienceSection`, `CapabilitiesSection`, `MaterialsSection`, `ProcessSection`, `TrustSection`, `SeoTextSection`, `FaqSection`).
 - `src/data/siteContent.ts`: все тексты, кейсы, FAQ и контакты. Вопросы и ответы FAQ должны совпадать с каноническим JSON-LD `FAQPage` в `index.html`.
 - `src/assets/fonts/`: локальные `.woff2`-шрифты.

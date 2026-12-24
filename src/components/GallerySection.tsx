@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { galleryItems } from "../data/siteContent";
 import { GalleryCard } from "./GalleryCard";
+import { EditorialHeading } from "./EditorialHeading";
 import { SectionReveal } from "./SectionReveal";
 import { GalleryModal } from "./GalleryModal";
 import type { GalleryItem } from "../types/site";
@@ -116,12 +117,21 @@ export function GallerySection() {
     <section id="gallery" className="section-rule py-[var(--section-space)] bg-[var(--color-black)] overflow-hidden">
       <div className="page-grid">
         <div className="grid grid-cols-12 gap-y-8">
-          <SectionReveal className="col-span-12 lg:col-span-6">
-            <p className="section-kicker">кейсы и объекты</p>
-            <h2 className="section-title max-w-[12ch] text-white">
-              Реализованные объекты.
-            </h2>
-          </SectionReveal>
+          <div className="col-span-12 lg:col-span-6">
+            <SectionReveal>
+              <p className="section-kicker">
+                <span className="font-editorial italic text-[var(--color-brass)] num-tabular">
+                  03 /
+                </span>
+                <span>кейсы и объекты</span>
+              </p>
+            </SectionReveal>
+            <EditorialHeading
+              as="h2"
+              lines={["Реализованные", "объекты."]}
+              className="section-title max-w-[13ch]"
+            />
+          </div>
 
           <SectionReveal className="col-span-12 lg:col-span-6 lg:col-start-7 lg:self-end">
             <p className="section-copy max-w-xl text-[var(--color-muted)]">
@@ -142,7 +152,7 @@ export function GallerySection() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => handleFilterChange(filter.id)}
-                  className={`relative isolate inline-flex items-center gap-2.5 rounded-full border px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 ${
+                  className={`relative isolate inline-flex min-h-[44px] items-center gap-2.5 rounded-full border px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 ${
                     isActive
                       ? "border-[var(--color-brass)] text-[var(--color-black)]"
                       : "border-white/10 bg-graphite/80 text-white/68 hover:border-white/25 hover:text-white"

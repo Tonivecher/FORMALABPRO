@@ -42,7 +42,7 @@ function ParallaxHeroMediaMotion({ image }: ParallaxHeroMediaProps) {
   });
 
   const y = useTransform(scrollYProgress, [0, 1], [0, 120]);
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.12]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
 
   return (
     <div ref={containerRef} className="absolute inset-0 overflow-hidden">
@@ -56,9 +56,6 @@ function ParallaxHeroMediaMotion({ image }: ParallaxHeroMediaProps) {
         decoding="async"
         fetchPriority="high"
         className="editorial-photo h-full w-full object-cover object-center"
-        initial={{ clipPath: "polygon(0% 50%, 100% 50%, 100% 50%, 0% 50%)", scale: 1.15 }}
-        animate={{ clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)", scale: 1 }}
-        transition={{ duration: 1.8, ease: [0.25, 1, 0.3, 1], delay: 0.2 }}
         style={{ y, scale }}
       />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,7,6,0.34)_0%,rgba(7,7,6,0.52)_42%,rgba(7,7,6,0.94)_100%)]" />

@@ -19,6 +19,7 @@ import type { GalleryItem, GallerySlide } from "../types/site";
 import { requestContactIntent } from "../hooks/useContactIntent";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useSmoothScroll } from "../hooks/useSmoothScroll";
+import { getImageDimensions } from "../lib/imageDimensions";
 
 interface GalleryModalProps {
   item: GalleryItem | null;
@@ -250,6 +251,7 @@ export function GalleryModal({ item, onClose }: GalleryModalProps) {
                     key={currentSlide.src}
                     src={currentSlide.src}
                     alt={currentSlide.alt}
+                    {...getImageDimensions(currentSlide.src)}
                     initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
@@ -323,6 +325,8 @@ export function GalleryModal({ item, onClose }: GalleryModalProps) {
                             src={slide.src}
                             alt=""
                             aria-hidden="true"
+                            width={80}
+                            height={56}
                             loading="lazy"
                             decoding="async"
                             className="h-full w-full object-cover"

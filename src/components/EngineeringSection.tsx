@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { EditorialHeading } from "./EditorialHeading";
 import { SectionReveal } from "./SectionReveal";
 import { withBase } from "../lib/utils";
 
@@ -78,11 +79,18 @@ export function EngineeringSection() {
         <div className="grid grid-cols-12 gap-y-12 md:gap-x-12 lg:gap-x-14 items-start">
           <div className="col-span-12 lg:col-span-5 min-w-0 flex flex-col justify-center">
             <SectionReveal>
-              <p className="section-kicker">конструкторская дисциплина</p>
-              <h2 className="mt-4 max-w-full font-display text-[clamp(2rem,3.3vw,3.2rem)] leading-[0.98] tracking-display text-white">
-                Прецизионное проектирование.
-              </h2>
+              <p className="section-kicker">
+                <span className="font-editorial italic text-[var(--color-brass)] num-tabular">
+                  04 /
+                </span>
+                <span>конструкторская дисциплина</span>
+              </p>
             </SectionReveal>
+            <EditorialHeading
+              as="h2"
+              lines={["Прецизионное", "проектирование."]}
+              className="mt-5 max-w-full font-editorial text-[clamp(2.2rem,3.8vw,3.85rem)] font-light leading-[0.96] tracking-editorial text-white"
+            />
 
             <SectionReveal className="mt-8 space-y-6">
               <p className="section-copy text-[var(--color-muted)] leading-relaxed">
@@ -214,7 +222,7 @@ export function EngineeringSection() {
                 id="cad-node-inspector"
                 role="region"
                 aria-live="polite"
-                className="rounded-md border border-brass/28 bg-[var(--color-graphite)] p-5 sm:p-6 shadow-xl"
+                className="atoll-surface rounded-lg border border-brass/30 p-5 sm:p-6"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div

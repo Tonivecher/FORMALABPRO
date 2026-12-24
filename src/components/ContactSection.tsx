@@ -6,6 +6,9 @@ import { useContactIntent, type ContactIntentDetail } from "../hooks/useContactI
 import { createEmailBriefHref } from "../lib/contactLinks";
 import type { ContactFormValues } from "../types/site";
 import { ContactChannelLinks, CopyContactButton } from "./ContactActions";
+import { EditorialHeading } from "./EditorialHeading";
+import { BrandMark, FormalabWordmark } from "./FormalabWordmark";
+import { LinkLadder } from "./LinkLadder";
 import { MagneticButton } from "./MagneticButton";
 import { SectionReveal } from "./SectionReveal";
 
@@ -114,14 +117,25 @@ export function ContactSection() {
   return (
     <section id="contact" className="section-rule pt-[var(--section-space)] pb-[calc(var(--section-space)+3.5rem)] bg-[var(--color-black)]">
       <div className="page-grid grid grid-cols-12 gap-y-12 lg:gap-x-10">
-        <SectionReveal className="col-span-12 lg:col-span-5">
-          <p className="section-kicker">оценка проекта</p>
-          <h2 className="section-title max-w-[12ch] text-white">
-            Давайте обсудим ваш проект.
-          </h2>
-          <p className="section-copy mt-8 max-w-xl text-[var(--color-muted)]">
-            Заполните проектный бриф справа или свяжитесь напрямую с Павлом Нижегородевым. Для ТЗ, чертежей и смет предпочтительнее email; телефон и мессенджеры остаются для быстрых уточнений.
-          </p>
+        <div className="col-span-12 lg:col-span-5">
+          <SectionReveal>
+            <p className="section-kicker">
+              <span className="font-editorial italic text-[var(--color-brass)] num-tabular">
+                10 /
+              </span>
+              <span>оценка проекта</span>
+            </p>
+          </SectionReveal>
+          <EditorialHeading
+            as="h2"
+            lines={["Давайте обсудим", "ваш проект."]}
+            className="section-title max-w-[12ch]"
+          />
+          <SectionReveal>
+            <p className="section-copy mt-8 max-w-xl text-[var(--color-muted)]">
+              Заполните проектный бриф справа или свяжитесь напрямую с Павлом Нижегородевым. Для ТЗ, чертежей и смет предпочтительнее email; телефон и мессенджеры остаются для быстрых уточнений.
+            </p>
+          </SectionReveal>
 
           <div className="mt-12 space-y-8">
             <div className="border-t border-white/10 pt-5">
@@ -183,13 +197,13 @@ export function ContactSection() {
 
             <ContactChannelLinks />
           </div>
-        </SectionReveal>
+        </div>
 
         <SectionReveal className="col-span-12 lg:col-span-6 lg:col-start-7" delay={0.08}>
           <form
             noValidate
             onSubmit={handleSubmit}
-            className="space-y-8 bg-[var(--color-graphite)] p-6 md:p-8 rounded-md border border-white/8 relative"
+            className="atoll-surface space-y-8 rounded-lg border border-white/10 p-6 md:p-8 relative"
           >
             <div className="flex items-center justify-between border-b border-white/8 pb-4 mb-6">
               <h3 className="font-display text-xl text-white">
@@ -385,12 +399,19 @@ export function ContactSection() {
 
             <div className="flex flex-col items-start gap-4 pt-4">
               <MagneticButton type="submit" className="w-full justify-center">
-                Отправить бриф на оценку
+                <LinkLadder text="Отправить бриф на оценку" />
                 <ArrowUpRight className="h-4 w-4 text-[var(--color-walnut)]" strokeWidth={2} />
               </MagneticButton>
 
               <p className="max-w-md text-xs leading-5 text-white/44">
-                После проверки обязательных полей сайт откроет письмо на {studioContacts.email} с заполненным текстом брифа.
+                После проверки обязательных полей сайт откроет письмо на {studioContacts.email} с заполненным текстом брифа. Отправляя запрос, вы соглашаетесь с{" "}
+                <a
+                  href="/privacy/"
+                  className="underline decoration-white/25 underline-offset-4 transition-colors hover:text-[var(--color-brass-bright)]"
+                >
+                  политикой конфиденциальности
+                </a>
+                .
               </p>
 
               {isSubmitted ? (
@@ -408,19 +429,76 @@ export function ContactSection() {
           </form>
         </SectionReveal>
 
-        <div className="col-span-12 border-t border-white/10 pt-6">
-          <p className="text-[10px] font-bold tracking-[0.28em] text-white/28 md:text-right">
-            <span className="uppercase">Дизайн, разработка и AI-интеграция:</span>{" "}
-            <a
-              href={developerCredit.telegramHref}
-              target="_blank"
-              rel="noreferrer"
-              className="tracking-[0.16em] text-white/45 transition-colors duration-300 hover:text-[var(--color-brass-bright)]"
-            >
-              {developerCredit.name}
-            </a>
-          </p>
-        </div>
+        {/* Atoll Digital Architectural Masthead Footer */}
+        <footer className="col-span-12 mt-6 border-t border-white/12 pt-10">
+          <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
+            <div className="group/brand flex items-center gap-4">
+              <BrandMark className="h-11 w-11 md:h-12 md:w-12" />
+              <div className="flex flex-col">
+                <FormalabWordmark svgClassName="h-[1.2rem] sm:h-[1.45rem] md:h-[1.65rem] w-auto" />
+                <span className="mt-1.5 text-[11px] uppercase tracking-[0.24em] text-muted/75 num-tabular">
+                  55°42&apos;N 37°52&apos;E · Москва, ул. Златоустовская, 15А
+                </span>
+              </div>
+            </div>
+
+            <p className="max-w-sm text-xs leading-6 text-white/46 md:text-right">
+              Инженерная проработка КД, ЧПУ-производство и чистый монтаж архитектурной мебели в одном контуре.
+            </p>
+          </div>
+
+          <div className="mt-8 flex flex-col gap-3 border-t border-white/8 pt-6 text-[10px] font-bold tracking-[0.2em] text-white/45 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 uppercase">
+              <a
+                href="/privacy/"
+                className="inline-flex min-h-[32px] items-center transition-colors duration-300 hover:text-[var(--color-brass-bright)]"
+              >
+                Политика конфиденциальности
+              </a>
+              <a
+                href="/mebel-po-chertezham/"
+                className="inline-flex min-h-[32px] items-center transition-colors duration-300 hover:text-[var(--color-brass-bright)]"
+              >
+                По чертежам КД
+              </a>
+              <a
+                href="/stenovye-paneli-shpon/"
+                className="inline-flex min-h-[32px] items-center transition-colors duration-300 hover:text-[var(--color-brass-bright)]"
+              >
+                Панели из шпона
+              </a>
+              <a
+                href="/mebel-dlya-restoranov-horeca/"
+                className="inline-flex min-h-[32px] items-center transition-colors duration-300 hover:text-[var(--color-brass-bright)]"
+              >
+                HoReCa
+              </a>
+              <a
+                href="/torgovoe-oborudovanie-resepshn/"
+                className="inline-flex min-h-[32px] items-center transition-colors duration-300 hover:text-[var(--color-brass-bright)]"
+              >
+                Ресепшн и витрины
+              </a>
+              <a
+                href="/vstroennye-shkafy-garderobnye/"
+                className="inline-flex min-h-[32px] items-center transition-colors duration-300 hover:text-[var(--color-brass-bright)]"
+              >
+                Шкафы и кухни
+              </a>
+            </div>
+            <p className="text-white/30 md:text-right">
+              <span className="uppercase">Дизайн, разработка и AI-интеграция:</span>{" "}
+              <a
+                href={developerCredit.telegramHref}
+                target="_blank"
+                rel="noreferrer"
+                className="tracking-[0.16em] text-white/50 transition-colors duration-300 hover:text-[var(--color-brass-bright)]"
+              >
+                {developerCredit.name}
+              </a>
+            </p>
+          </div>
+        </footer>
       </div>
     </section>
   );

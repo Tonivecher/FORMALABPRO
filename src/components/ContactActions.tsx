@@ -306,9 +306,55 @@ export function ContactChannelLinks() {
 }
 
 export function FloatingContactDock() {
+  const [isVisible, setIsVisible] = useState(false);
+  const lastScrollYRef = useRef(0);
+  const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const handleScroll = () => {
+      const y = window.scrollY;
+      const prev = lastScrollYRef.current;
+      const delta = y - prev;
+      lastScrollYRef.current = y;
+
+      if (y < 180) {
+        setIsVisible(false);
+        return;
+      }
+
+      const nearBottom =
+        window.innerHeight + y >=
+        document.documentElement.scrollHeight - 420;
+
+      if (nearBottom) {
+        setIsVisible(true);
+      } else if (delta > 10) {
+        setIsVisible(false);
+      } else if (delta < -5) {
+        setIsVisible(true);
+      }
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   return (
     <aside
-      className="fixed left-3 z-[80] flex items-center gap-2 rounded-full border border-white/12 bg-ink/88 p-2 shadow-2xl backdrop-blur-xl sm:left-5"
+      className={`fixed left-3 z-[80] flex items-center gap-2 rounded-full border border-white/14 bg-ink/88 p-2 shadow-[inset_0_1px_0_rgba(243,238,229,0.1),0_18px_40px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:left-5 ${
+        shouldReduceMotion
+          ? ""
+          : "transition-[transform,opacity] duration-500 ease-power4-out"
+      } ${
+        isVisible
+          ? "translate-y-0 opacity-100"
+          : "pointer-events-none translate-y-[135%] opacity-0"
+      }`}
       style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)" }}
       aria-label="Быстрая связь с FORMALAB PRO"
     >

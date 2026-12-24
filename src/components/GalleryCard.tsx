@@ -8,6 +8,7 @@ import {
 import { ArrowUpRight, Images } from "lucide-react";
 import type { GalleryItem } from "../types/site";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { getImageDimensions } from "../lib/imageDimensions";
 
 interface GalleryCardProps {
   item: GalleryItem;
@@ -151,6 +152,7 @@ export function GalleryCard({ item, index, onOpen }: GalleryCardProps) {
           <img
             src={item.image}
             alt={item.alt}
+            {...getImageDimensions(item.image)}
             className="editorial-photo h-full w-full object-cover group-hover:scale-[1.035]"
             loading="lazy"
             decoding="async"

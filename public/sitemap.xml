@@ -3,17 +3,96 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://formalabpro.tech/</loc>
-    <lastmod>2026-10-15</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://formalabpro.tech/projects/enhanced_IMG-20210304-WA0004.webp</image:loc>
-      <image:title>FORMALAB PRO — премиальная архитектурная мебель на заказ в Москве</image:title>
-      <image:caption>Производство встроенной мебели и архитектурных изделий по проектам архитекторов</image:caption>
+      <image:title>FORMALAB PRO: столярная мастерская и мебель на заказ в Москве</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/minimalist-glass-kitchen.webp</image:loc>
+      <image:title>Минималистичная кухня на заказ с витринами</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/restaurant-soft-booths.webp</image:loc>
+      <image:title>Диваны и мебель для ресторанов HoReCa на заказ</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/cheese-retail-corner.webp</image:loc>
+      <image:title>Торговый остров и витрины на заказ</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/wine-cellar-brass-bar.webp</image:loc>
+      <image:title>Винная комната и латунная барная стойка</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/sartorial-restaurant-showcase.webp</image:loc>
+      <image:title>Десятиметровая встроенная витрина ресторана</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/images/materials/premium-wood-masterpiece.webp</image:loc>
+      <image:title>Шпон и массив для стеновых панелей на заказ</image:title>
     </image:image>
     <image:image>
       <image:loc>https://formalabpro.tech/og-image.png</image:loc>
-      <image:title>FORMALAB PRO — мебель, собранная как архитектура пространства</image:title>
+      <image:title>FORMALAB PRO: мебель по чертежам архитекторов</image:title>
     </image:image>
+  </url>
+  <url>
+    <loc>https://formalabpro.tech/mebel-po-chertezham/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/engineering-cad-details.webp</image:loc>
+      <image:title>3D САПР-чертеж мебельного узла с проработкой КД в FORMALAB PRO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://formalabpro.tech/stenovye-paneli-shpon/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://formalabpro.tech/images/materials/premium-wood-masterpiece.webp</image:loc>
+      <image:title>Образцы натурального шпона и массива для стеновых панелей в мастерской FORMALAB PRO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://formalabpro.tech/vstroennye-shkafy-garderobnye/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/minimalist-glass-kitchen.webp</image:loc>
+      <image:title>Минималистичная кухня на заказ с матовыми фасадами и стеклянными витринами со светом</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://formalabpro.tech/mebel-dlya-restoranov-horeca/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/restaurant-soft-booths.webp</image:loc>
+      <image:title>Мягкие диваны и деревянные столы в зале ресторана, изготовленные FORMALAB PRO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://formalabpro.tech/torgovoe-oborudovanie-resepshn/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/cheese-retail-corner.webp</image:loc>
+      <image:title>Островной торговый корнер с витринами и подсветкой, изготовленный FORMALAB PRO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://formalabpro.tech/privacy/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>
 </urlset>
