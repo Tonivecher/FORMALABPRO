@@ -228,7 +228,7 @@ export function LandingPageView({ page }: { page: LandingPageData }) {
                   href="/#gallery"
                   className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-brass)] hover:text-[var(--color-brass-bright)]"
                 >
-                  Все 17 проектов
+                  Все {galleryItems.length} проектов
                   <ArrowUpRight className="h-4 w-4" />
                 </a>
               </div>

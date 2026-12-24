@@ -24,6 +24,7 @@ const dimensionMap: Record<string, { width: number; height: number }> = {
   "/projects/restaurant-summer-terrace-detail.webp": { width: 1920, height: 864 },
   "/projects/restaurant-summer-terrace.webp": { width: 2560, height: 1152 },
   "/projects/sartorial-restaurant-showcase.webp": { width: 2160, height: 1432 },
+  "/projects/specialty-coffee-light-bar.webp": { width: 768, height: 1024 },
   "/projects/triangular-marquetry-cart-side.webp": { width: 1350, height: 1800 },
   "/projects/triangular-marquetry-cart.webp": { width: 1920, height: 2560 },
   "/projects/wine-cellar-brass-bar.webp": { width: 2000, height: 1334 },

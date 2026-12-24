@@ -20,6 +20,22 @@ const transpiled = ts.transpileModule(tsSource, {
 const { landingPages } = await import(
   `data:text/javascript;base64,${Buffer.from(transpiled).toString("base64")}`
 );
+
+const siteContentSource = fs
+  .readFileSync(path.join(rootDir, "src", "data", "siteContent.ts"), "utf-8")
+  .replace(
+    'import { withBase } from "../lib/utils";',
+    "const withBase = (p: string) => p;",
+  );
+const transpiledSiteContent = ts.transpileModule(siteContentSource, {
+  compilerOptions: {
+    module: ts.ModuleKind.ESNext,
+    target: ts.ScriptTarget.ES2022,
+  },
+}).outputText;
+const { galleryItems } = await import(
+  `data:text/javascript;base64,${Buffer.from(transpiledSiteContent).toString("base64")}`
+);
 const SITE_URL = "https://formalabpro.tech";
 const LASTMOD = "2026-12-24";
 
@@ -45,12 +61,23 @@ function buildJsonLd(page) {
   });
 
   if (page.kind === "service") {
+    const pageCases = (page.galleryIds ?? [])
+      .map((id) => galleryItems.find((item) => item.id === id))
+      .filter(Boolean);
+    const serviceImages = Array.from(
+      new Set([
+        page.heroImage.startsWith("http") ? page.heroImage : `${SITE_URL}${page.heroImage}`,
+        ...pageCases.map((item) => `${SITE_URL}${item.image}`),
+      ]),
+    );
+
     blocks.push({
       "@context": "https://schema.org",
       "@type": "Service",
       name: page.serviceName ?? page.h1,
       description: page.metaDescription,
       url: canonical,
+      image: serviceImages,
       provider: {
         "@type": "LocalBusiness",
         "@id": `${SITE_URL}/#localbusiness`,
@@ -120,6 +147,20 @@ function buildPageHtml(page) {
         .map((f) => `<article><h3>${esc(f.title)}</h3><p>${esc(f.description)}</p></article>`)
         .join("")}</section>`
     : "";
+  const pageCases = (page.galleryIds ?? [])
+    .map((id) => galleryItems.find((item) => item.id === id))
+    .filter(Boolean);
+  const casesHtml =
+    pageCases.length > 0
+      ? `<section><h2>Кейсы по направлению</h2>${pageCases
+          .map(
+            (item) =>
+              `<article><h3>${esc(item.title)}</h3><img src="${esc(item.image)}" alt="${esc(item.alt)}" loading="lazy" /><p>${esc(item.description)}</p>${
+                item.materials ? `<p>Материалы: ${esc(item.materials)}</p>` : ""
+              }</article>`,
+          )
+          .join("")}</section>`
+      : "";
   const legalHtml = page.sections
     ? `<section>${page.sections
         .map(
@@ -200,6 +241,7 @@ ${buildJsonLd(page)}
         </section>
         ${specHtml}
         ${featuresHtml}
+        ${casesHtml}
         ${legalHtml}
         ${faqHtml}
         <section>
@@ -234,6 +276,10 @@ function buildSitemap() {
           title: "FORMALAB PRO: столярная мастерская и мебель на заказ в Москве",
         },
         {
+          loc: `${SITE_URL}/projects/specialty-coffee-light-bar.webp`,
+          title: "Световой кофейный бар-капсула и витрина Optiwhite на заказ — FORMALAB PRO",
+        },
+        {
           loc: `${SITE_URL}/projects/minimalist-glass-kitchen.webp`,
           title: "Минималистичная кухня на заказ с витринами",
         },
@@ -263,20 +309,34 @@ function buildSitemap() {
         },
       ],
     },
-    ...landingPages.map((p) => ({
-      loc: `${SITE_URL}/${p.slug}/`,
-      priority: p.kind === "service" ? "0.9" : "0.3",
-      changefreq: p.kind === "service" ? "monthly" : "yearly",
-      images:
-        p.kind === "service"
-          ? [
-              {
-                loc: `${SITE_URL}${p.heroImage}`,
-                title: p.heroImageAlt,
-              },
-            ]
-          : [],
-    })),
+    ...landingPages.map((p) => {
+      const seenLocs = new Set();
+      const pageImages = [];
+      if (p.kind === "service") {
+        const candidates = [
+          { loc: `${SITE_URL}${p.heroImage}`, title: p.heroImageAlt },
+          ...(p.galleryIds ?? [])
+            .map((id) => galleryItems.find((item) => item.id === id))
+            .filter(Boolean)
+            .map((item) => ({
+              loc: `${SITE_URL}${item.image}`,
+              title: `${item.title} — FORMALAB PRO`,
+            })),
+        ];
+        for (const img of candidates) {
+          if (!seenLocs.has(img.loc)) {
+            seenLocs.add(img.loc);
+            pageImages.push(img);
+          }
+        }
+      }
+      return {
+        loc: `${SITE_URL}/${p.slug}/`,
+        priority: p.kind === "service" ? "0.9" : "0.3",
+        changefreq: p.kind === "service" ? "monthly" : "yearly",
+        images: pageImages,
+      };
+    }),
   ];
 
   const body = urls
