@@ -189,7 +189,11 @@ export function GallerySection() {
           <button
             type="button"
             onClick={() => scroll("left")}
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-14 h-14 rounded-full bg-black/85 hover:bg-black backdrop-blur-md border border-white/20 hover:border-brass/50 hidden md:flex items-center justify-center text-white hover:text-[var(--color-brass-bright)] transition-[transform,border-color,color,background-color] duration-300 active:scale-90 shadow-[0_8px_32px_rgba(0,0,0,0.8)]"
+            aria-disabled={scrollProgress <= 1}
+            tabIndex={scrollProgress <= 1 ? -1 : 0}
+            className={`absolute left-4 top-1/2 -translate-y-1/2 z-30 w-14 h-14 rounded-full bg-black/85 hover:bg-black backdrop-blur-md border border-white/20 hover:border-brass/50 hidden md:flex items-center justify-center text-white hover:text-[var(--color-brass-bright)] transition-[transform,opacity,border-color,color,background-color] duration-300 active:scale-90 shadow-[0_8px_32px_rgba(0,0,0,0.8)] ${
+              scrollProgress <= 1 ? "md:opacity-0 pointer-events-none" : "md:opacity-100"
+            }`}
             aria-label="Листать назад"
           >
             <ChevronLeft className="h-6 w-6" strokeWidth={2.2} />
@@ -198,7 +202,11 @@ export function GallerySection() {
           <button
             type="button"
             onClick={() => scroll("right")}
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-14 h-14 rounded-full bg-black/85 hover:bg-black backdrop-blur-md border border-white/20 hover:border-brass/50 hidden md:flex items-center justify-center text-white hover:text-[var(--color-brass-bright)] transition-[transform,border-color,color,background-color] duration-300 active:scale-90 shadow-[0_8px_32px_rgba(0,0,0,0.8)]"
+            aria-disabled={scrollProgress >= 99}
+            tabIndex={scrollProgress >= 99 ? -1 : 0}
+            className={`absolute right-4 top-1/2 -translate-y-1/2 z-30 w-14 h-14 rounded-full bg-black/85 hover:bg-black backdrop-blur-md border border-white/20 hover:border-brass/50 hidden md:flex items-center justify-center text-white hover:text-[var(--color-brass-bright)] transition-[transform,opacity,border-color,color,background-color] duration-300 active:scale-90 shadow-[0_8px_32px_rgba(0,0,0,0.8)] ${
+              scrollProgress >= 99 ? "md:opacity-0 pointer-events-none" : "md:opacity-100"
+            }`}
             aria-label="Листать вперед"
           >
             <ChevronRight className="h-6 w-6" strokeWidth={2.2} />
