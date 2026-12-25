@@ -46,6 +46,7 @@ export function KpTab({ segments, constructiveFlags, ralCatalog, onToast }: Prop
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [busy, setBusy] = useState(false);
   const [ralQuery, setRalQuery] = useState('');
+  const [targetSumInput, setTargetSumInput] = useState('');
   const [tzOpen, setTzOpen] = useState(false);
   const [tzText, setTzText] = useState('');
   const [aiStatus, setAiStatus] = useState('');
@@ -269,6 +270,33 @@ export function KpTab({ segments, constructiveFlags, ralCatalog, onToast }: Prop
       : [...draft.color_swatches, { code: ral.code, name: ral.name, hex: ral.hex, finish: 'Матовая эмаль 2K', zone: 'Фасады' }];
     void saveDraft({ ...draft, color_swatches: nextSwatches });
     haptics.selection();
+  };
+
+  const fitToTarget = async () => {
+    if (!sessionId || !draft) return;
+    const digits = Number(targetSumInput.replace(/[^\d]/g, ''));
+    if (!digits || digits < 10000) {
+      onToast('Введите целевую сумму от 10 000 ₽');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await callEndpoint<{ draft: KpDraft; computed: KpComputed }>('kp', {
+        action: 'fit_target',
+        id: sessionId,
+        draft,
+        targetTotal: digits,
+      });
+      setDraft(res.draft);
+      setComputed(res.computed);
+      haptics.notify('success');
+      onToast(`Смета подогнана под ${formatRub(res.computed.totals.primary_total)}`);
+    } catch (e) {
+      haptics.notify('error');
+      onToast(e instanceof Error ? e.message : 'Ошибка подгонки');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const triggerBuild = async (mode: 'build' | 'send_json') => {
@@ -708,6 +736,31 @@ export function KpTab({ segments, constructiveFlags, ralCatalog, onToast }: Prop
                 );
               })}
             </div>
+          </div>
+
+          <div className="studio-card space-y-3 p-4">
+            <div className="text-xs font-semibold uppercase tracking-wider text-brass-bright">Подогнать смету под целевую сумму</div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                className="studio-input num-tabular"
+                placeholder="Например: 3 000 000"
+                value={targetSumInput}
+                onChange={(e) => setTargetSumInput(e.target.value)}
+              />
+              <button
+                type="button"
+                disabled={busy || !targetSumInput.trim()}
+                onClick={fitToTarget}
+                className="studio-btn-primary whitespace-nowrap py-2.5 text-xs"
+              >
+                Подогнать
+              </button>
+            </div>
+            <p className="text-[11px] text-muted">
+              Пропорционально пересчитает позиции, монтаж и доставку так, чтобы итог КП и все формулы Excel сошлись ровно в указанную сумму.
+            </p>
           </div>
 
           <div className="studio-card space-y-3 p-4">

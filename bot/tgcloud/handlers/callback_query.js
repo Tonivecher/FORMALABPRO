@@ -10,7 +10,8 @@ import {
 } from '../lib/auth.js';
 import { fetchLocalAiJob } from '../lib/ai.js';
 import { applyLocalGalleryCopy, generateAndPreviewDraft, handleGalleryCallback, showGalleryMenu } from '../lib/galleryFlow.js';
-import { applyLocalTzResult, handleIncomingTzInput, handleKpCallback, handleKpTextStep, showKpMenu } from '../lib/kpFlow.js';
+import { applyLocalTzResult, handleIncomingTzInput, handleKpCallback, handleKpTextStep, showKpMenu, startQuickKpFromText } from '../lib/kpFlow.js';
+import { detectKpIntent } from '../lib/quickKp.js';
 import { handlePriceCallback, showPricesMenu } from '../lib/pricesFlow.js';
 import { btn, escHtml } from '../lib/html.js';
 import { getState, popNav, setState } from '../lib/nav.js';
@@ -118,6 +119,10 @@ export default async function (cq) {
       }
       if (st.flow === 'kp_wizard' && canManageKp(role)) {
         await handleKpTextStep(chatId, tgId, st.step, text, st.data);
+        return;
+      }
+      if (canManageKp(role) && detectKpIntent(text)) {
+        await startQuickKpFromText(chatId, tgId, text);
         return;
       }
       await sendHtml(

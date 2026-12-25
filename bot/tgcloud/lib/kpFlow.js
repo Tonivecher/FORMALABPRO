@@ -22,6 +22,13 @@ import {
   listPricePresets,
   recalculateKp,
 } from './kpCalc.js';
+import {
+  applyQuickRefinement,
+  buildQuickKpDraft,
+  fitDraftToTargetTotal,
+  isConfirmBuildText,
+  isNewRequestInsideAnswer,
+} from './quickKp.js';
 import { navRow, pushNav, setState } from './nav.js';
 import { buildReplyMarkup, editHtml, react, sendHtml, streamDraft } from './tg.js';
 
@@ -408,8 +415,85 @@ export async function applyLocalTzResult(chatId, tgId, jobId, messageId = null) 
   await createKpFromParsedTz(chatId, tgId, job.result, 'Объект по ТЗ', messageId);
 }
 
+export async function renderQuickKpCard(chatId, tgId, sessionId, { isUpdate = false, messageId = null } = {}) {
+  const s = await loadSession(sessionId);
+  if (!s) return;
+  const { draft, computed } = s;
+  const t = computed.totals;
+  const target = Number(draft.target_total || 0);
+  const taxLabel = draft.tax_mode === 'usn' ? 'Без НДС (УСН ИП)' : `С НДС ${computed.vat_rate}%`;
+  const montLabel = Number(draft.logistics?.montage_percent || 0) > 0
+    ? `включён (${draft.logistics.montage_percent}%)`
+    : 'без монтажа';
+
+  const itemsLines = computed.items
+    .map((it) => `• ${escHtml(it.name)}${it.dimensions ? ` (${escHtml(it.dimensions)})` : ''} — ${formatRub(it.subtotal)}`)
+    .join('\n');
+
+  const swatches = computed.color_swatches.length
+    ? computed.color_swatches.map((c) => c.code).join(', ')
+    : 'не указаны';
+
+  const header = isUpdate
+    ? `<b>Уточнения учтены · КП ${escHtml(computed.kp_number)}</b>`
+    : `<b>Быстрый расчёт КП ${escHtml(computed.kp_number)}</b>`;
+
+  const targetNote = target > 0 ? ` <i>(подогнано под ${formatRub(target)})</i>` : ' <i>(расчёт по /prices)</i>';
+
+  const html =
+    `${header}\n` +
+    `<b>Объект:</b> ${escHtml(draft.client?.object_name || 'Без названия')}` +
+    (draft.client?.name ? ` · Заказчик: ${escHtml(draft.client.name)}` : '') +
+    `\n` +
+    `<b>Режим:</b> ${taxLabel} · Монтаж: ${montLabel}\n` +
+    `<b>Свотчи RAL/NCS:</b> ${escHtml(swatches)}\n\n` +
+    `<b>Разбивка сметы:</b>\n${itemsLines}\n\n` +
+    `<b>Итого: ${formatRub(t.primary_total)}</b>${targetNote}\n` +
+    `Альтернатива (${draft.tax_mode === 'usn' ? `с НДС ${computed.vat_rate}%` : 'УСН'}): ${formatRub(t.alt_total)}\n\n` +
+    `Есть ещё вводные (заказчик, ЖК/адрес, материалы, RAL, сроки или другая сумма)?\n` +
+    `Напишите или надиктуйте голосом. Если вводных нет — напишите <b>«нет»</b> или жмите кнопку ниже.`;
+
+  const kb = buildReplyMarkup([
+    [btn(`Нет, собирай пакет КП (${formatRub(t.primary_total)})`, `kp:quick_build:${sessionId}`, 'success')],
+    [btn(`Переключить на ${draft.tax_mode === 'usn' ? 'НДС 22%' : 'УСН без НДС'}`, `kp:quick_tax:${sessionId}`, 'primary')],
+    [btn('Подробная сводка / правки', `kp:open:${sessionId}`)],
+    navRow(false),
+  ]);
+
+  await setState(tgId, { flow: 'kp_wizard', step: 'quick_clarify', data: { sessionId } });
+  if (messageId) await editHtml(chatId, messageId, html, kb);
+  else await sendHtml(chatId, html, kb);
+}
+
+export async function startQuickKpFromText(chatId, tgId, rawText) {
+  const presets = await listPricePresets();
+  const built = buildQuickKpDraft(rawText, nextKpNumber(), presets);
+  const saved = await createOrSaveSession(tgId, built.draft, 'draft', 2);
+  await renderQuickKpCard(chatId, tgId, saved.id, { isUpdate: false });
+}
+
 export async function handleKpTextStep(chatId, tgId, step, text, stateData) {
   const sessionId = stateData?.sessionId;
+  if (step === 'quick_clarify' && sessionId) {
+    if (isNewRequestInsideAnswer(text)) {
+      await startQuickKpFromText(chatId, tgId, text);
+      return;
+    }
+    if (isConfirmBuildText(text)) {
+      await setState(tgId, { flow: 'idle', step: 'idle', data: {} });
+      await handleKpBuild(chatId, tgId, sessionId);
+      return;
+    }
+    const s = await loadSession(sessionId);
+    if (!s) {
+      await startQuickKpFromText(chatId, tgId, text);
+      return;
+    }
+    const refined = applyQuickRefinement(s.draft, text, s.presets);
+    await createOrSaveSession(tgId, refined.draft, 'draft', 2, sessionId);
+    await renderQuickKpCard(chatId, tgId, sessionId, { isUpdate: true });
+    return;
+  }
   if (step === 'import_tz') {
     await handleIncomingTzInput(chatId, tgId, { text });
     return;
@@ -640,6 +724,26 @@ export async function handleKpCallback(cq, data) {
   }
   if (data.startsWith('kp:summary:')) {
     await showKpSummary(chatId, tgId, Number(data.split(':')[2]), msgId);
+    return;
+  }
+  if (data.startsWith('kp:quick_build:')) {
+    const sid = Number(data.split(':')[2]);
+    await setState(tgId, { flow: 'idle', step: 'idle', data: {} });
+    await handleKpBuild(chatId, tgId, sid, msgId);
+    return;
+  }
+  if (data.startsWith('kp:quick_tax:')) {
+    const sid = Number(data.split(':')[2]);
+    const s = await loadSession(sid);
+    if (!s) return;
+    s.draft.tax_mode = s.draft.tax_mode === 'usn' ? 'vat22' : 'usn';
+    s.draft.vat_rate = 22;
+    let nextDraft = s.draft;
+    if (Number(nextDraft.target_total || 0) > 0) {
+      nextDraft = fitDraftToTargetTotal(nextDraft, nextDraft.target_total, s.presets).draft;
+    }
+    await createOrSaveSession(tgId, nextDraft, 'draft', 2, sid);
+    await renderQuickKpCard(chatId, tgId, sid, { isUpdate: true, messageId: msgId });
     return;
   }
   if (data.startsWith('kp:build:')) {

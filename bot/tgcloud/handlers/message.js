@@ -27,7 +27,9 @@ import {
   handleIncomingTzInput,
   handleKpTextStep,
   showKpMenu,
+  startQuickKpFromText,
 } from '../lib/kpFlow.js';
+import { detectKpIntent } from '../lib/quickKp.js';
 import { handlePriceText, showPricesMenu } from '../lib/pricesFlow.js';
 import { btn, cleanPlain, escHtml, isValidHttpsUrl, nowSec, webAppBtn } from '../lib/html.js';
 import { getState, navRow, resetState, setState } from '../lib/nav.js';
@@ -59,9 +61,9 @@ export async function showOwnerHome(chatId, tgId, role) {
     `<b>FORMALAB PRO · Студия управления</b>\n` +
     `<code>${escHtml(statusLine)}</code>\n\n` +
     `<b>Быстрые действия прямо в чате:</b>\n` +
+    `• Напиши или надиктуй: <i>«кухня 10 м², 3 000 000, с монтажом»</i> — подгоню смету и соберу КП\n` +
     `• Скинь <b>фото или альбом</b> — соберу и выложу кейс на сайт\n` +
-    `• Скинь <b>PDF / Excel / Word / фото ТЗ</b> — разберу в смету КП\n` +
-    `• Запиши <b>голосовое</b> или напиши <b>текстом</b> — помогу и оформлю`;
+    `• Скинь <b>PDF / Excel / Word / фото ТЗ</b> — разберу в смету КП`;
 
   const rows = [];
   if (isValidHttpsUrl(WEBAPP_URL)) {
@@ -413,6 +415,13 @@ export default async function (message) {
 
   if (st.flow === 'prices' && st.step === 'edit_value' && canManageKp(role)) {
     await handlePriceText(chatId, tgId, rawText, st.data);
+    return;
+  }
+
+  // Smart KP intent detection (e.g. "кухня 10 кв метров, 3 000 000, с монтажом" or "сделай кп для шкафа 3 метра")
+  if (canManageKp(role) && detectKpIntent(rawText)) {
+    await react(chatId, message.message_id, '⚡');
+    await startQuickKpFromText(chatId, tgId, rawText);
     return;
   }
 

@@ -10,6 +10,7 @@ import {
   listPricePresets,
   recalculateKp,
 } from '../lib/kpCalc.js';
+import { fitDraftToTargetTotal } from '../lib/quickKp.js';
 
 export default async function (input, ctx) {
   const tgUser = ctx?.initData?.user;
@@ -157,6 +158,30 @@ export default async function (input, ctx) {
 
   if (action === 'estimate_item') {
     return estimateItemFromPresets(input?.item || {}, presets);
+  }
+
+  if (action === 'fit_target') {
+    const id = Number(input?.id);
+    const targetTotal = Number(input?.targetTotal || 0);
+    const row = await db.select().from(kpSessions).where(eq(kpSessions.id, id)).get();
+    if (!row) throw new EndpointError('КП не найдено', { code: 'NOT_FOUND' });
+    const baseDraft = input?.draft || row.data?.draft;
+    if (!baseDraft || targetTotal < 10000) {
+      throw new EndpointError('Укажите целевую сумму от 10 000 ₽', { code: 'VALIDATION_ERROR' });
+    }
+    const res = fitDraftToTargetTotal(baseDraft, targetTotal, presets);
+    const title = res.draft.client?.object_name || res.draft.client?.name || res.draft.kp_number;
+    await db
+      .update(kpSessions)
+      .set({
+        title,
+        segment: res.draft.segment || 'private',
+        data: { draft: res.draft, computed: res.computed },
+        updatedAt: nowSec(),
+      })
+      .where(eq(kpSessions.id, id))
+      .run();
+    return { ok: true, id, draft: res.draft, computed: res.computed, fitted: res.fitted };
   }
 
   if (action === 'save') {
