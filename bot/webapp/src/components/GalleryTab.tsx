@@ -3,8 +3,9 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpToLine,
-  Edit3,
+  Loader2,
   RefreshCw,
+  Search,
   Send,
   Sparkles,
   Trash2,
@@ -32,10 +33,12 @@ export function GalleryTab({
 }: Props) {
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
   const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<GalleryItem | null>(null);
   const [aiNotes, setAiNotes] = useState('');
+  const [aiWorking, setAiWorking] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -75,7 +78,7 @@ export function GalleryTab({
       void publishAll();
     };
     mb.setParams({
-      text: `Опубликовать правки (${pendingCount})`,
+      text: `Опубликовать на сайт (${pendingCount})`,
       color: '#C5A46D',
       text_color: '#070706',
       is_active: !busy,
@@ -89,7 +92,19 @@ export function GalleryTab({
     };
   }, [pendingCount, editing, busy]);
 
-  const visibleItems = items.filter((it) => !it._hidden && (filter === 'all' || it.category === filter));
+  const visibleItems = items.filter((it) => {
+    if (it._hidden) return false;
+    if (filter !== 'all' && it.category !== filter) return false;
+    if (query.trim()) {
+      const q = query.toLowerCase();
+      return (
+        it.title.toLowerCase().includes(q) ||
+        (it.materials || '').toLowerCase().includes(q) ||
+        (it.description || '').toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
 
   const queueOp = async (op: Record<string, unknown>, label: string) => {
     haptics.impact('light');
@@ -116,7 +131,7 @@ export function GalleryTab({
       setPendingCount(0);
       onPendingChange(0);
       haptics.notify('success');
-      onToast(`Запущена публикация (${res.dispatched} правок)`);
+      onToast(`Публикация запущена (${res.dispatched} правок)`);
     } catch (e) {
       haptics.notify('error');
       onToast(e instanceof Error ? e.message : 'Не удалось запустить публикацию');
@@ -125,7 +140,7 @@ export function GalleryTab({
     }
   };
 
-  const syncFromGit = async () => {
+  const syncFromSite = async () => {
     setBusy(true);
     try {
       const res = await callEndpoint<{ count: number; items: GalleryItem[] }>('gallery', { action: 'sync' });
@@ -142,23 +157,39 @@ export function GalleryTab({
 
   const runAiRewrite = async () => {
     if (!editing) return;
-    setBusy(true);
+    setAiWorking(true);
     try {
-      const copy = await callEndpoint<Partial<GalleryItem>>('ai', {
+      const res = await callEndpoint<{ async?: boolean; jobId?: string } & Partial<GalleryItem>>('ai', {
         action: 'gallery_copy',
         notes: aiNotes || editing.description,
         title: editing.title,
         category: editing.category,
         materials: editing.materials,
       });
+      let copy: Partial<GalleryItem> = res;
+      if (res.async && res.jobId) {
+        onToast('Qwen3.5-2B переписывает текст (20–40 сек)...');
+        for (let i = 0; i < 25; i += 1) {
+          await new Promise((r) => setTimeout(r, 3000));
+          const poll = await callEndpoint<{ status: string; result?: Partial<GalleryItem>; error?: string }>('ai', {
+            action: 'poll_job',
+            jobId: res.jobId,
+          });
+          if (poll.status === 'done' && poll.result) {
+            copy = poll.result;
+            break;
+          }
+          if (poll.status === 'error') throw new Error(poll.error || 'Ошибка локального AI');
+        }
+      }
       setEditing({ ...editing, ...copy });
       haptics.notify('success');
-      onToast('Черновик обновлён AI-копирайтером');
+      onToast('Текст обновлён локальным AI');
     } catch (e) {
       haptics.notify('error');
       onToast(e instanceof Error ? e.message : 'Ошибка AI');
     } finally {
-      setBusy(false);
+      setAiWorking(false);
     }
   };
 
@@ -169,41 +200,41 @@ export function GalleryTab({
     .slice(0, 2);
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="font-editorial text-2xl text-paper">Галерея сайта</h2>
-          <p className="text-xs text-muted">{items.filter((i) => !i._hidden).length} активных кейсов</p>
+          <h2 className="font-editorial text-3xl text-paper">Портфолио</h2>
+          <p className="text-xs text-muted">{items.filter((i) => !i._hidden).length} кейсов на formalabpro.tech</p>
         </div>
-        <button
-          type="button"
-          onClick={syncFromGit}
-          disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-paper/15 bg-graphite px-3 py-2 text-xs text-paper"
-        >
+        <button type="button" onClick={syncFromSite} disabled={busy} className="studio-btn-ghost">
           <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
-          Обновить
+          Синхр.
         </button>
       </div>
 
       {pendingCount > 0 ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-brass/50 bg-brass/10 p-3">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-brass/50 bg-brass/15 p-3.5">
           <div className="text-xs text-paper">
-            В очереди правок: <strong className="text-brass-bright">{pendingCount}</strong>
+            Готово к выкладке: <strong className="text-brass-bright">{pendingCount}</strong>
           </div>
-          <button
-            type="button"
-            onClick={publishAll}
-            disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brass px-3 py-2 text-xs font-semibold text-ink"
-          >
+          <button type="button" onClick={publishAll} disabled={busy} className="studio-btn-primary py-2 text-xs">
             <Send className="h-3.5 w-3.5" />
-            Опубликовать
+            Выложить
           </button>
         </div>
       ) : null}
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted" />
+        <input
+          className="studio-input pl-10"
+          placeholder="Поиск по названию или материалам..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+
+      <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
         <button
           type="button"
           onClick={() => {
@@ -230,220 +261,229 @@ export function GalleryTab({
       </div>
 
       {loading ? (
-        <div className="studio-card p-6 text-center text-sm text-muted">Загружаю кейсы...</div>
+        <div className="grid grid-cols-2 gap-3">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="h-44 animate-pulse rounded-2xl bg-graphite" />
+          ))}
+        </div>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
           {visibleItems.map((item) => {
             const totalPhotos = 1 + (item.images?.length || 0);
             const imgUrl = item.image.startsWith('http') ? item.image : `${siteUrl.replace(/\/$/, '')}${item.image}`;
             return (
-              <div key={item.id} className="studio-card overflow-hidden p-3">
-                <div className="flex gap-3">
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  haptics.impact('light');
+                  setEditing(item);
+                  setAiNotes('');
+                }}
+                className="group relative overflow-hidden rounded-2xl border border-paper/10 bg-graphite text-left shadow-lg transition active:scale-[0.98]"
+              >
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface">
                   <img
                     src={imgUrl}
                     alt={item.title}
-                    className="h-20 w-20 flex-shrink-0 rounded-lg border border-paper/10 object-cover"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                     loading="lazy"
                   />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="truncate text-sm font-semibold text-paper">{item.title}</h3>
-                      <span className="rounded bg-paper/10 px-1.5 py-0.5 text-[10px] text-brass-bright">{totalPhotos} ф.</span>
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-muted">{item.category} · {item.span}</p>
-                    <p className="mt-1 line-clamp-2 text-xs text-paper/75">{item.description}</p>
-                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/20 to-transparent" />
+                  <span className="absolute right-2 top-2 rounded-full bg-ink/75 px-2 py-0.5 text-[10px] font-medium text-paper backdrop-blur">
+                    {totalPhotos} ф.
+                  </span>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-paper/10 pt-2.5">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => queueOp({ op: 'reorder', move: { id: item.id, direction: 'top' } }, 'Поднято в топ (в очереди)')}
-                      className="rounded-md border border-paper/15 p-1.5 text-muted hover:text-paper"
-                      aria-label="В начало"
-                    >
-                      <ArrowUpToLine className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => queueOp({ op: 'reorder', move: { id: item.id, direction: 'up' } }, 'Сдвинуто выше')}
-                      className="rounded-md border border-paper/15 p-1.5 text-muted hover:text-paper"
-                      aria-label="Выше"
-                    >
-                      <ArrowUp className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => queueOp({ op: 'reorder', move: { id: item.id, direction: 'down' } }, 'Сдвинуто ниже')}
-                      className="rounded-md border border-paper/15 p-1.5 text-muted hover:text-paper"
-                      aria-label="Ниже"
-                    >
-                      <ArrowDown className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptics.impact('light');
-                        setAiNotes('');
-                        setEditing({ ...item });
-                      }}
-                      className="inline-flex items-center gap-1 rounded-md border border-brass/40 px-2.5 py-1.5 text-xs text-brass-bright"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                      Править
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => queueOp({ op: 'delete_case', id: item.id }, 'Удаление добавлено в очередь')}
-                      className="rounded-md border border-alert/35 p-1.5 text-alert"
-                      aria-label="Удалить"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                <div className="p-2.5">
+                  <div className="truncate text-xs font-semibold text-paper">{item.title}</div>
+                  <div className="mt-0.5 truncate text-[10px] text-brass-bright/90">{item.category}</div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
       )}
 
+      {/* Full-screen Case Editor Sheet */}
       {editing ? (
-        <div className="fixed inset-0 z-50 flex items-end bg-ink/85 p-3">
-          <div className="max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-brass/35 bg-graphite p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-editorial text-xl text-paper">Правка кейса</h3>
-              <button type="button" onClick={() => setEditing(null)} className="rounded-lg border border-paper/15 p-1.5">
+        <div className="fixed inset-0 z-40 overflow-y-auto bg-ink/95 p-4 pb-24 backdrop-blur-xl">
+          <div className="mx-auto max-w-2xl space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-editorial text-2xl text-paper">Редактирование кейса</h3>
+              <button type="button" onClick={() => setEditing(null)} className="rounded-xl border border-paper/15 p-2 text-muted">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="space-y-3 text-xs">
+
+            {/* Quick order & delete bar */}
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => queueOp({ op: 'reorder', move: { id: editing.id, direction: 'top' } }, 'Поднят на 1-е место')}
+                className="studio-chip border-paper/15 bg-graphite text-paper"
+              >
+                <ArrowUpToLine className="h-3 w-3 text-brass" /> 1-е место
+              </button>
+              <button
+                type="button"
+                onClick={() => queueOp({ op: 'reorder', move: { id: editing.id, direction: 'up' } }, 'Сдвинут выше')}
+                className="studio-chip border-paper/15 bg-graphite text-paper"
+              >
+                <ArrowUp className="h-3 w-3" /> Выше
+              </button>
+              <button
+                type="button"
+                onClick={() => queueOp({ op: 'reorder', move: { id: editing.id, direction: 'down' } }, 'Сдвинут ниже')}
+                className="studio-chip border-paper/15 bg-graphite text-paper"
+              >
+                <ArrowDown className="h-3 w-3" /> Ниже
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void queueOp({ op: 'delete_case', id: editing.id }, 'Кейс помечен к удалению');
+                  setEditing(null);
+                }}
+                className="studio-chip ml-auto border-alert/35 bg-alert/10 text-alert"
+              >
+                <Trash2 className="h-3 w-3" /> Удалить
+              </button>
+            </div>
+
+            <div className="studio-card space-y-2.5 border-brass/30 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-brass-bright">
+                <Sparkles className="h-3.5 w-3.5" />
+                Локальный AI-копирайтер (Qwen3.5-2B)
+              </div>
+              <input
+                className="studio-input"
+                placeholder="Пара слов о проекте: шпон ореха, латунь, запил 45, ЖК..."
+                value={aiNotes}
+                onChange={(e) => setAiNotes(e.target.value)}
+              />
+              <button type="button" onClick={runAiRewrite} disabled={aiWorking} className="studio-btn-ghost w-full border-brass/35 text-brass-bright">
+                {aiWorking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                {aiWorking ? 'Генерирую описание...' : 'Переписать карточку через AI'}
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <input
+                className="studio-input font-semibold"
+                placeholder="Название кейса"
+                value={editing.title}
+                onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+              />
+
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  className="studio-input"
+                  value={editing.category}
+                  onChange={(e) => setEditing({ ...editing, category: e.target.value })}
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="studio-input"
+                  value={editing.span}
+                  onChange={(e) => setEditing({ ...editing, span: e.target.value as GalleryItem['span'] })}
+                >
+                  {spans.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
-                <label className="mb-1 block text-muted">Название</label>
+                <div className="mb-1 flex justify-between text-[11px] text-muted">
+                  <span>Материалы (первые 2 тега ≤ 32 симв.)</span>
+                  <span className={firstTwoTags.some((t) => t.length > 32) ? 'text-alert' : 'text-brass-bright'}>
+                    {firstTwoTags.map((t) => t.length).join(' / ') || '0'}
+                  </span>
+                </div>
                 <input
                   className="studio-input"
-                  value={editing.title}
-                  onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="mb-1 block text-muted">Категория</label>
-                  <select
-                    className="studio-input"
-                    value={editing.category}
-                    onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>{c.label}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-muted">Формат</label>
-                  <select
-                    className="studio-input"
-                    value={editing.span}
-                    onChange={(e) => setEditing({ ...editing, span: e.target.value })}
-                  >
-                    {spans.map((s) => (
-                      <option key={s.id} value={s.id}>{s.id}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-muted">
-                  Материалы (первые 2 тега до 32 символов:{' '}
-                  {firstTwoTags.map((t, i) => (
-                    <span key={i} className={t.length > 32 ? 'text-alert' : 'text-brass-bright'}>
-                      {t.length}/32{' '}
-                    </span>
-                  ))}
-                  )
-                </label>
-                <textarea
-                  rows={2}
-                  className="studio-input"
-                  value={editing.materials || ''}
+                  value={editing.materials}
                   onChange={(e) => setEditing({ ...editing, materials: e.target.value })}
                 />
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {materialSuggestions.slice(0, 6).map((m) => (
+                <div className="no-scrollbar mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
+                  {materialSuggestions.slice(0, 8).map((m) => (
                     <button
                       key={m}
                       type="button"
-                      onClick={() =>
-                        setEditing({
-                          ...editing,
-                          materials: editing.materials ? `${editing.materials.replace(/\.$/, '')}, ${m}` : m,
-                        })
-                      }
-                      className="rounded border border-paper/10 bg-surface px-2 py-1 text-[10px] text-muted"
+                      onClick={() => {
+                        const cur = (editing.materials || '').replace(/\.$/, '').trim();
+                        setEditing({ ...editing, materials: cur ? `${cur}, ${m}.` : `${m}.` });
+                      }}
+                      className="rounded-full border border-paper/15 bg-surface px-2.5 py-1 text-[10px] whitespace-nowrap text-muted"
                     >
                       + {m}
                     </button>
                   ))}
                 </div>
               </div>
-              <div>
-                <label className="mb-1 block text-muted">Описание</label>
-                <textarea
-                  rows={3}
-                  className="studio-input"
-                  value={editing.description}
-                  onChange={(e) => setEditing({ ...editing, description: e.target.value })}
-                />
-              </div>
-              <div className="rounded-xl border border-paper/10 bg-surface p-2.5">
-                <label className="mb-1 block text-muted">Заметка для AI-переписывания</label>
-                <div className="flex gap-2">
-                  <input
-                    className="studio-input"
-                    placeholder="Например: шпон ореха, латунь, Хамовники"
-                    value={aiNotes}
-                    onChange={(e) => setAiNotes(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    onClick={runAiRewrite}
-                    disabled={busy}
-                    className="inline-flex items-center gap-1 rounded-lg border border-brass bg-brass/15 px-3 text-xs font-medium text-brass-bright"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    AI
-                  </button>
-                </div>
-              </div>
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await queueOp(
-                      {
-                        op: 'update_case',
-                        id: editing.id,
-                        title: editing.title,
-                        category: editing.category,
-                        span: editing.span,
-                        materials: editing.materials,
-                        description: editing.description,
-                        task: editing.task,
-                        scope: editing.scope,
-                        result: editing.result,
-                      },
-                      'Правка кейса добавлена в очередь',
-                    );
-                    setEditing(null);
-                  }}
-                  className="flex-1 rounded-xl bg-brass py-3 text-sm font-semibold text-ink"
-                >
-                  Сохранить в очередь
-                </button>
-              </div>
+
+              <textarea
+                className="studio-input"
+                rows={3}
+                placeholder="Описание проекта"
+                value={editing.description}
+                onChange={(e) => setEditing({ ...editing, description: e.target.value })}
+              />
+              <textarea
+                className="studio-input"
+                rows={2}
+                placeholder="Задача"
+                value={editing.task}
+                onChange={(e) => setEditing({ ...editing, task: e.target.value })}
+              />
+              <textarea
+                className="studio-input"
+                rows={2}
+                placeholder="Объём работ"
+                value={editing.scope}
+                onChange={(e) => setEditing({ ...editing, scope: e.target.value })}
+              />
+              <textarea
+                className="studio-input"
+                rows={2}
+                placeholder="Итог"
+                value={editing.result}
+                onChange={(e) => setEditing({ ...editing, result: e.target.value })}
+              />
             </div>
+
+            <button
+              type="button"
+              onClick={async () => {
+                await queueOp(
+                  {
+                    op: 'update_case',
+                    id: editing.id,
+                    title: editing.title,
+                    category: editing.category,
+                    span: editing.span,
+                    materials: editing.materials,
+                    description: editing.description,
+                    task: editing.task,
+                    scope: editing.scope,
+                    result: editing.result,
+                    alt: editing.alt || editing.title,
+                  },
+                  'Правки добавлены в очередь публикации',
+                );
+                setEditing(null);
+              }}
+              className="studio-btn-primary w-full"
+            >
+              Сохранить правки
+            </button>
           </div>
         </div>
       ) : null}

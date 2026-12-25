@@ -51,41 +51,36 @@ export function getOwnerKeyboard() {
 export async function showOwnerHome(chatId, tgId, role) {
   await resetState(tgId);
   const status = await getIntegrationStatus();
-  const backendBadge = status.workerConfigured
-    ? 'VPS FORMALAB подключён'
-    : status.githubConfigured
-      ? 'GitHub подключён'
-      : 'не настроен';
-  const aiBadge = status.aiConfigured
-    ? `${status.aiProvider} подключён`
-    : status.workerConfigured
-      ? 'VPS Qwen3.5 Vision + Whisper'
-      : 'шаблонный режим';
+  const statusLine = status.workerConfigured
+    ? `● Сервер FORMALAB активен · AI: ${status.aiConfigured ? status.aiProvider : 'Qwen3.5 Vision + Whisper'}`
+    : '● Сервер сборки не подключён';
 
   const html =
-    `<b>FORMALAB PRO · Панель управления</b>\n` +
-    `Роль: <b>${escHtml(roleLabel(role))}</b>\n` +
-    `Сервер сборки: <code>${escHtml(backendBadge)}</code> · AI/STT: <code>${escHtml(aiBadge)}</code>\n\n` +
-    `Скиньте фото или альбом, чтобы обновить галерею сайта, либо ТЗ (PDF/XLSX/DOCX/текст) для расчёта КП.`;
+    `<b>FORMALAB PRO · Студия управления</b>\n` +
+    `<code>${escHtml(statusLine)}</code>\n\n` +
+    `<b>Быстрые действия прямо в чате:</b>\n` +
+    `• Скинь <b>фото или альбом</b> — соберу и выложу кейс на сайт\n` +
+    `• Скинь <b>PDF / Excel / Word / фото ТЗ</b> — разберу в смету КП\n` +
+    `• Запиши <b>голосовое</b> или напиши <b>текстом</b> — помогу и оформлю`;
 
   const rows = [];
-  if (canManageGallery(role)) rows.push([btn('Галерея formalabpro.tech', 'gal:menu', 'primary')]);
-  if (canManageKp(role)) {
-    rows.push([btn('Новое КП / Опрос', 'kp:menu', 'success')]);
-    rows.push([btn('Прайс цеха (/prices)', 'price:menu')]);
-  }
-  rows.push([btn('Черновики и статус', 'menu:drafts')]);
   if (isValidHttpsUrl(WEBAPP_URL)) {
-    rows.push([webAppBtn('Открыть FORMALAB Studio', WEBAPP_URL, 'primary')]);
+    rows.push([webAppBtn('Открыть FORMALAB Studio', WEBAPP_URL, 'success')]);
   }
+  const mainRow = [];
+  if (canManageKp(role)) mainRow.push(btn('Новое КП', 'kp:new', 'primary'));
+  if (canManageGallery(role)) mainRow.push(btn('Галерея сайта', 'gal:menu', 'primary'));
+  if (mainRow.length) rows.push(mainRow);
+
+  const subRow = [];
+  if (canManageKp(role)) {
+    subRow.push(btn('ТЗ через AI', 'kp:import_tz'));
+    subRow.push(btn('Прайс цеха', 'price:menu'));
+  }
+  subRow.push(btn('Черновики', 'menu:drafts'));
+  rows.push(subRow);
 
   await sendHtml(chatId, html, buildReplyMarkup(rows));
-  await api.sendMessage({
-    chat_id: chatId,
-    text: 'Быстрое меню закреплено ниже.',
-    reply_markup: getOwnerKeyboard(),
-    disable_notification: true,
-  }).catch(() => {});
 }
 
 export async function showDraftsScreen(chatId, tgId) {

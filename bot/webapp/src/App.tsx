@@ -7,12 +7,12 @@ import { SettingsTab } from './components/SettingsTab';
 import { callEndpoint, haptics, initTelegramWebApp, isInsideTelegram, openExternal } from './lib/telegram';
 import type { BootstrapResponse } from './types';
 
-type Tab = 'gallery' | 'kp' | 'prices' | 'settings';
+type Tab = 'kp' | 'gallery' | 'prices' | 'settings';
 
 export function App() {
   const [boot, setBoot] = useState<BootstrapResponse | null>(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<Tab>('gallery');
+  const [tab, setTab] = useState<Tab>('kp');
   const [pendingOps, setPendingOps] = useState(0);
   const [toast, setToast] = useState('');
   const [briefName, setBriefName] = useState('');
@@ -34,49 +34,57 @@ export function App() {
       .then((res) => {
         setBoot(res);
         setPendingOps(res.counts?.pendingOps || 0);
-        if (!res.permissions?.gallery && res.permissions?.kp) setTab('kp');
+        if (!res.permissions?.kp && res.permissions?.gallery) setTab('gallery');
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Ошибка подключения к Telegram Serverless'));
+      .catch((e) => setError(e instanceof Error ? e.message : 'Ошибка подключения к серверу FORMALAB'));
   }, []);
 
   const BrandHeader = () => (
-    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-paper/10 bg-ink/95 px-4 py-3 backdrop-blur">
+    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-paper/10 bg-ink/85 px-4 py-3 backdrop-blur-xl">
       <div className="flex items-center gap-2.5">
-        <svg viewBox="0 0 256 256" fill="none" className="h-7 w-7 rounded-md border border-paper/15 bg-surface p-1">
+        <svg viewBox="0 0 256 256" fill="none" className="h-8 w-8 rounded-xl border border-brass/30 bg-surface p-1.5 shadow-inner">
           <path fill="#F3EEE5" d="M60 48H208L180 76H88L60 48Z" />
           <path fill="#F3EEE5" d="M48 60L76 88V114H156L128 142H76V208H48V60Z" />
           <path fill="#C5A46D" d="M180 124L208 96V192L192 208H96L124 180H180V124Z" />
         </svg>
         <div>
-          <div className="text-xs font-semibold tracking-[0.14em] text-paper">FORMALAB PRO</div>
-          <div className="text-[10px] text-brass-bright">Studio · FORMALAB VPS</div>
+          <div className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.14em] text-paper">
+            FORMALAB PRO
+            {boot?.authorized ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-medium tracking-normal text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                AI
+              </span>
+            ) : null}
+          </div>
+          <div className="text-[10px] text-brass-bright/90">Studio · Москва, Златоустовская 15А</div>
         </div>
       </div>
       <button
         type="button"
         onClick={() => openExternal('https://formalabpro.tech/')}
-        className="inline-flex items-center gap-1 rounded-full border border-paper/15 px-2.5 py-1 text-[11px] text-muted"
+        className="inline-flex items-center gap-1 rounded-full border border-paper/15 bg-graphite/70 px-3 py-1.5 text-[11px] font-medium text-paper/85 transition active:scale-95"
       >
         Сайт
-        <ExternalLink className="h-3 w-3" />
+        <ExternalLink className="h-3 w-3 text-brass" />
       </button>
     </header>
   );
 
   if (error === 'preview') {
     return (
-      <div className="min-h-screen bg-ink text-paper">
+      <div className="min-h-screen text-paper">
         <BrandHeader />
         <main className="mx-auto max-w-md space-y-4 p-5">
           <div className="studio-card space-y-3 p-5">
             <h1 className="font-editorial text-3xl text-paper">FORMALAB Studio</h1>
             <p className="text-sm leading-6 text-muted">
-              Это фирменное Telegram Mini App для управления галереей сайта formalabpro.tech и генерации коммерческих предложений. Откройте приложение через меню бота @formalabbot в Telegram.
+              Фирменное приложение для управления портфолио formalabpro.tech и генерации коммерческих предложений. Откройте его через кнопку меню в @formalabbot.
             </p>
             <button
               type="button"
               onClick={() => openExternal('https://formalabpro.tech/')}
-              className="w-full rounded-xl bg-brass py-3 text-sm font-semibold text-ink"
+              className="studio-btn-primary w-full"
             >
               Перейти на formalabpro.tech
             </button>
@@ -88,7 +96,7 @@ export function App() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-ink text-paper">
+      <div className="min-h-screen text-paper">
         <BrandHeader />
         <main className="p-5">
           <div className="studio-card border-alert/40 p-4 text-sm text-alert">{error}</div>
@@ -99,9 +107,16 @@ export function App() {
 
   if (!boot) {
     return (
-      <div className="min-h-screen bg-ink text-paper">
+      <div className="min-h-screen text-paper">
         <BrandHeader />
-        <div className="p-8 text-center text-sm text-muted">Загрузка FORMALAB Studio...</div>
+        <main className="mx-auto max-w-2xl space-y-3 p-4">
+          <div className="h-10 w-44 animate-pulse rounded-xl bg-graphite" />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-24 animate-pulse rounded-2xl bg-graphite" />
+            <div className="h-24 animate-pulse rounded-2xl bg-graphite" />
+          </div>
+          <div className="h-32 animate-pulse rounded-2xl bg-graphite" />
+        </main>
       </div>
     );
   }
@@ -124,23 +139,23 @@ export function App() {
     };
 
     return (
-      <div className="min-h-screen bg-ink text-paper">
+      <div className="min-h-screen text-paper">
         <BrandHeader />
         <main className="mx-auto max-w-md space-y-4 p-4">
-          <div className="studio-card space-y-2 p-4">
+          <div className="studio-card space-y-2 p-5">
             <h1 className="font-editorial text-2xl text-paper">Архитектурная столярная мастерская</h1>
             <p className="text-xs leading-5 text-muted">
               {boot.studio.address} · {boot.studio.phone} · {boot.studio.email}
             </p>
             <p className="pt-1 text-xs text-paper/80">
-              Запрос на доступ отправлен владельцу. Вы также можете оставить краткий бриф на расчёт мебели.
+              Запрос на доступ отправлен руководителю. Вы также можете оставить бриф на расчёт мебели.
             </p>
           </div>
           <div className="studio-card space-y-2.5 p-4 text-xs">
             <input className="studio-input" placeholder="Ваше имя" value={briefName} onChange={(e) => setBriefName(e.target.value)} />
             <input className="studio-input" placeholder="Телефон или @username" value={briefContact} onChange={(e) => setBriefContact(e.target.value)} />
             <textarea className="studio-input" rows={3} placeholder="Что нужно изготовить, город, ориентировочные сроки" value={briefText} onChange={(e) => setBriefText(e.target.value)} />
-            <button type="button" onClick={sendBrief} className="w-full rounded-xl bg-brass py-3 text-sm font-semibold text-ink">
+            <button type="button" onClick={sendBrief} className="studio-btn-primary w-full">
               Отправить бриф
             </button>
           </div>
@@ -150,10 +165,25 @@ export function App() {
     );
   }
 
+  const navItems: Array<{ id: Tab; label: string; icon: typeof Calculator; show: boolean; badge?: number }> = [
+    { id: 'kp', label: 'КП', icon: Calculator, show: Boolean(boot.permissions?.kp) },
+    { id: 'gallery', label: 'Галерея', icon: Images, show: Boolean(boot.permissions?.gallery), badge: pendingOps },
+    { id: 'prices', label: 'Прайсы', icon: SlidersHorizontal, show: Boolean(boot.permissions?.kp) },
+    { id: 'settings', label: 'Сервер', icon: Settings, show: Boolean(boot.permissions?.owner) },
+  ];
+
   return (
-    <div className="min-h-screen bg-ink text-paper">
+    <div className="min-h-screen text-paper">
       <BrandHeader />
-      <main className="mx-auto max-w-2xl p-4">
+      <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
+        {tab === 'kp' && boot.permissions?.kp && boot.catalogs ? (
+          <KpTab
+            segments={boot.catalogs.segments}
+            constructiveFlags={boot.catalogs.constructiveFlags}
+            ralCatalog={boot.catalogs.ralCatalog}
+            onToast={showToast}
+          />
+        ) : null}
         {tab === 'gallery' && boot.permissions?.gallery && boot.catalogs ? (
           <GalleryTab
             siteUrl={boot.studio.siteUrl}
@@ -164,66 +194,44 @@ export function App() {
             onToast={showToast}
           />
         ) : null}
-        {tab === 'kp' && boot.permissions?.kp && boot.catalogs ? (
-          <KpTab
-            segments={boot.catalogs.segments}
-            constructiveFlags={boot.catalogs.constructiveFlags}
-            ralCatalog={boot.catalogs.ralCatalog}
-            onToast={showToast}
-          />
-        ) : null}
         {tab === 'prices' && boot.permissions?.kp ? <PricesTab onToast={showToast} /> : null}
         {tab === 'settings' && boot.permissions?.owner ? <SettingsTab onToast={showToast} /> : null}
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-paper/10 bg-ink/95 px-2 py-2 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-around gap-1">
-          {boot.permissions?.gallery ? (
-            <button
-              type="button"
-              onClick={() => { haptics.selection(); setTab('gallery'); }}
-              className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10px] ${tab === 'gallery' ? 'text-brass-bright' : 'text-muted'}`}
-            >
-              <Images className="h-4 w-4" />
-              Галерея
-              {pendingOps > 0 ? <span className="absolute right-4 top-0.5 h-2 w-2 rounded-full bg-brass" /> : null}
-            </button>
-          ) : null}
-          {boot.permissions?.kp ? (
-            <button
-              type="button"
-              onClick={() => { haptics.selection(); setTab('kp'); }}
-              className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10px] ${tab === 'kp' ? 'text-brass-bright' : 'text-muted'}`}
-            >
-              <Calculator className="h-4 w-4" />
-              КП
-            </button>
-          ) : null}
-          {boot.permissions?.kp ? (
-            <button
-              type="button"
-              onClick={() => { haptics.selection(); setTab('prices'); }}
-              className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10px] ${tab === 'prices' ? 'text-brass-bright' : 'text-muted'}`}
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-              Прайсы
-            </button>
-          ) : null}
-          {boot.permissions?.owner ? (
-            <button
-              type="button"
-              onClick={() => { haptics.selection(); setTab('settings'); }}
-              className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10px] ${tab === 'settings' ? 'text-brass-bright' : 'text-muted'}`}
-            >
-              <Settings className="h-4 w-4" />
-              Ключи
-            </button>
-          ) : null}
+      <nav className="fixed bottom-3 left-3 right-3 z-30 mx-auto max-w-md rounded-2xl border border-paper/15 bg-graphite/90 p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+        <div className="flex items-center justify-around gap-1">
+          {navItems
+            .filter((n) => n.show)
+            .map((n) => {
+              const Icon = n.icon;
+              const active = tab === n.id;
+              return (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => {
+                    haptics.selection();
+                    setTab(n.id);
+                  }}
+                  className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[10px] font-medium transition-all ${
+                    active ? 'bg-brass/20 text-brass-bright' : 'text-muted hover:text-paper/80'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{n.label}</span>
+                  {n.badge && n.badge > 0 ? (
+                    <span className="absolute right-3 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brass px-1 text-[9px] font-bold text-ink">
+                      {n.badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
         </div>
       </nav>
 
       {toast ? (
-        <div className="fixed bottom-16 left-4 right-4 z-50 mx-auto max-w-md rounded-xl border border-brass/50 bg-graphite px-4 py-2.5 text-center text-xs text-paper shadow-2xl">
+        <div className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-md rounded-xl border border-brass/50 bg-surface/95 px-4 py-2.5 text-center text-xs font-medium text-paper shadow-2xl backdrop-blur">
           {toast}
         </div>
       ) : null}

@@ -1,7 +1,14 @@
-import { db, EndpointError } from 'sdk';
+import { db, EndpointError, fetch } from 'sdk';
 import { guestBriefs } from '../schema.js';
 import { canManageGallery, ensureUser, ROLES } from '../lib/auth.js';
-import { generateGalleryCopy, parseIncomingTz } from '../lib/ai.js';
+import {
+  dispatchLocalAi,
+  fetchLocalAiJob,
+  generateGalleryCopy,
+  hasCloudAiKey,
+  parseIncomingTz,
+} from '../lib/ai.js';
+import { getWorkerConfig } from '../lib/github.js';
 import { cleanPlain, nowSec } from '../lib/html.js';
 
 export default async function (input, ctx) {
@@ -29,7 +36,34 @@ export default async function (input, ctx) {
 
   if (!canManageGallery(user.role)) throw new EndpointError('Forbidden', { code: 'FORBIDDEN' });
 
+  if (action === 'worker_health') {
+    const w = await getWorkerConfig();
+    if (!w.configured) return { ok: false };
+    try {
+      const res = await fetch(`${w.url}/health`, { method: 'GET' });
+      if (!res.ok) return { ok: false };
+      return await res.json();
+    } catch {
+      return { ok: false };
+    }
+  }
+
+  if (action === 'poll_job') {
+    const jobId = String(input?.jobId || '').trim();
+    if (!jobId) throw new EndpointError('Missing jobId', { code: 'VALIDATION_ERROR' });
+    return await fetchLocalAiJob(jobId);
+  }
+
   if (action === 'gallery_copy') {
+    if (!(await hasCloudAiKey())) {
+      const d = await dispatchLocalAi('gallery-copy', {
+        notes: input?.notes || '',
+        title: input?.title || '',
+        category: input?.category || '',
+        materials: input?.materials || '',
+      });
+      if (d.ok) return { async: true, jobId: d.jobId };
+    }
     return await generateGalleryCopy({
       notes: input?.notes || '',
       title: input?.title || '',
@@ -37,8 +71,17 @@ export default async function (input, ctx) {
       materials: input?.materials || '',
     });
   }
+
   if (action === 'parse_tz') {
+    if (!(await hasCloudAiKey())) {
+      const d = await dispatchLocalAi('parse-tz', {
+        text: String(input?.text || ''),
+        filename: String(input?.filename || 'studio-tz.txt'),
+      });
+      if (d.ok) return { async: true, jobId: d.jobId };
+    }
     return await parseIncomingTz({ text: String(input?.text || '') });
   }
+
   throw new EndpointError('Unknown ai action', { code: 'INVALID_ACTION' });
 }

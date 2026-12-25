@@ -3,7 +3,7 @@
   font-style: normal;
   font-display: swap;
   font-weight: 200 300;
-  src: url("/fonts/PPEditorialOldUltraLight.woff2") format("woff2");
+  src: url("/studio/fonts/PPEditorialOldUltraLight.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2000-206F, U+2191, U+2193, U+2212;
 }
 @font-face {
@@ -11,7 +11,7 @@
   font-style: normal;
   font-display: swap;
   font-weight: 200 300;
-  src: url("/fonts/EditorialCyrillic-300-Normal.woff2") format("woff2");
+  src: url("/studio/fonts/EditorialCyrillic-300-Normal.woff2") format("woff2");
   unicode-range: U+0301, U+0400-045F, U+2116;
 }
 @font-face {
@@ -19,7 +19,7 @@
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url("/fonts/LayGroteskTrialRegular.woff2") format("woff2");
+  src: url("/studio/fonts/LayGroteskTrialRegular.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2000-206F;
 }
 @font-face {
@@ -27,7 +27,7 @@
   font-style: normal;
   font-display: swap;
   font-weight: 600 700;
-  src: url("/fonts/LayGroteskTrialMedium.woff2") format("woff2");
+  src: url("/studio/fonts/LayGroteskTrialMedium.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2000-206F;
 }
 @font-face {
@@ -35,7 +35,7 @@
   font-style: normal;
   font-display: swap;
   font-weight: 300 700;
-  src: url("/fonts/manrope-cyrillic-wght-normal.woff2") format("woff2-variations");
+  src: url("/studio/fonts/manrope-cyrillic-wght-normal.woff2") format("woff2-variations");
   unicode-range: U+0301, U+0400-045F, U+2116;
 }
 
@@ -53,23 +53,41 @@ body,
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: #070706;
+  background: radial-gradient(120% 55% at 50% 0%, rgba(197, 164, 109, 0.08) 0%, #070706 58%);
+  background-color: #070706;
   color: #f3eee5;
   overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .num-tabular {
   font-variant-numeric: tabular-nums;
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .studio-input {
-  @apply w-full rounded-lg border border-paper/15 bg-surface px-3 py-2.5 text-sm text-paper placeholder:text-paper/35 focus:border-brass focus:outline-none;
+  @apply w-full rounded-xl border border-paper/15 bg-surface/90 px-3.5 py-2.5 text-sm text-paper placeholder:text-paper/35 transition-colors focus:border-brass focus:bg-surface focus:outline-none;
 }
 
 .studio-card {
-  @apply rounded-xl border border-paper/10 bg-graphite;
+  @apply rounded-2xl border border-paper/10 bg-graphite/90 shadow-[0_8px_30px_rgba(0,0,0,0.28)];
 }
 
 .studio-chip {
-  @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors;
+  @apply inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all active:scale-95;
+}
+
+.studio-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-brass-bright to-brass px-4 py-3 text-sm font-semibold text-ink shadow-[0_6px_24px_rgba(197,164,109,0.25)] transition-all active:scale-[0.98] disabled:opacity-50;
+}
+
+.studio-btn-ghost {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-paper/15 bg-graphite/80 px-3.5 py-2.5 text-xs font-medium text-paper transition-all active:scale-[0.98] disabled:opacity-50;
 }

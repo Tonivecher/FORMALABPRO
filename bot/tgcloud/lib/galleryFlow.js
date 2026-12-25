@@ -77,10 +77,10 @@ export async function showPhotoRoutingMenu(chatId, tgId, photos, caption = '') {
     (photos.length > 1 ? 'Первое фото станет обложкой, остальные уйдут в дополнительные ракурсы.\n' : '');
 
   const kb = buildReplyMarkup([
-    [btn('Новый кейс в портфолио', 'photo:new_case', 'success')],
-    [btn('Добавить ракурс к кейсу', 'photo:add_slide:0', 'primary')],
-    [btn('Заменить обложку кейса', 'photo:replace_cover:0', 'primary')],
-    [btn('Прикрепить фото/ТЗ к КП', 'photo:attach_kp')],
+    [btn('Новый кейс — описать по фото (AI)', 'photo:new_case_ai', 'success')],
+    [btn('Новый кейс (своя заметка)', 'photo:new_case', 'primary')],
+    [btn('Добавить ракурс', 'photo:add_slide:0'), btn('Заменить обложку', 'photo:replace_cover:0')],
+    [btn('Разобрать фото как ТЗ для КП', 'photo:attach_kp')],
     navRow(false),
   ]);
 
@@ -535,6 +535,35 @@ export async function handleGalleryCallback(cq, data, role) {
     await db.delete(galleryPendingOps).where(eq(galleryPendingOps.ownerTgId, Number(tgId))).run();
     await react(chatId, msgId, '⚡');
     await sendHtml(chatId, `Запущена пакетная публикация: <b>${ops.length}</b> изменений отправлены на сервер.`, buildReplyMarkup([navRow(false)]));
+    return;
+  }
+  if (data === 'photo:new_case_ai') {
+    const st = await getState(tgId);
+    const photos = st.data?.photos || [];
+    const caption = st.data?.caption || '';
+    const cover = photos[0] || null;
+    const slides = photos.slice(1).map((p, idx) => ({
+      telegram_file_id: p.fileId,
+      alt: `Дополнительный ракурс ${idx + 2}`,
+      caption: '',
+    }));
+    const draftPayload = {
+      title: caption ? cleanPlain(caption, 60) : '',
+      category: 'Private Interior',
+      span: inferSpanFromPhoto(cover),
+      coverFileId: cover?.fileId || '',
+      coverWidth: cover?.width || 0,
+      coverHeight: cover?.height || 0,
+      slides,
+      materials: '',
+      description: '',
+      task: '',
+      scope: '',
+      result: '',
+      alt: '',
+      notes: caption,
+    };
+    await generateAndPreviewDraft(chatId, tgId, caption, draftPayload);
     return;
   }
   if (data === 'photo:new_case') {

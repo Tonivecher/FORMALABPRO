@@ -73,6 +73,88 @@ export default async function (input, ctx) {
     return { id: inserted?.[0]?.id || 0, status: 'draft', draft, computed };
   }
 
+  if (action === 'create_from_tz') {
+    const parsed = input?.parsed || {};
+    const y = new Date().getFullYear();
+    const num = `FL-${y}/${String(Math.floor(100 + Math.random() * 899))}`;
+    const draft = createEmptyKpDraft(num, parsed.segment || 'private');
+    draft.client.name = String(parsed.clientName || '');
+    draft.client.object_name = String(parsed.objectName || 'Объект по ТЗ');
+    draft.client.address = String(parsed.address || '');
+    draft.audit_notes = Array.isArray(parsed.auditNotes) ? parsed.auditNotes : [];
+    if (Array.isArray(parsed.ralCodes) && parsed.ralCodes.length) {
+      draft.color_swatches = parsed.ralCodes.map((code) => ({
+        code: String(code),
+        name: 'По вееру',
+        hex: '#8E8477',
+        finish: 'Матовая эмаль 2K',
+        zone: 'По ТЗ',
+      }));
+    }
+    if (Array.isArray(parsed.items) && parsed.items.length) {
+      draft.items = parsed.items.map((it) => {
+        const est = estimateItemFromPresets(it, presets);
+        return { ...it, ...est, complexity: 1 };
+      });
+    }
+    const computed = recalculateKp(draft, presets);
+    const ts = nowSec();
+    const title = draft.client.object_name || draft.client.name || num;
+    const inserted = await db
+      .insert(kpSessions)
+      .values({
+        kpNumber: num,
+        ownerTgId: Number(tgUser.id),
+        status: 'draft',
+        currentStep: 1,
+        title,
+        segment: draft.segment,
+        data: { draft, computed },
+        createdAt: ts,
+        updatedAt: ts,
+      })
+      .returning({ id: kpSessions.id });
+    return { id: inserted?.[0]?.id || 0, status: 'draft', draft, computed };
+  }
+
+  if (action === 'duplicate') {
+    const id = Number(input?.id);
+    const row = await db.select().from(kpSessions).where(eq(kpSessions.id, id)).get();
+    if (!row) throw new EndpointError('КП не найдено', { code: 'NOT_FOUND' });
+    const y = new Date().getFullYear();
+    const num = `FL-${y}/${String(Math.floor(100 + Math.random() * 899))}`;
+    const srcDraft = row.data?.draft || createEmptyKpDraft(num, row.segment);
+    const draft = {
+      ...srcDraft,
+      kp_number: num,
+      client: { ...(srcDraft.client || {}), object_name: `${srcDraft.client?.object_name || 'Копия'} (копия)` },
+    };
+    const computed = recalculateKp(draft, presets);
+    const ts = nowSec();
+    const inserted = await db
+      .insert(kpSessions)
+      .values({
+        kpNumber: num,
+        ownerTgId: Number(tgUser.id),
+        status: 'draft',
+        currentStep: 1,
+        title: draft.client.object_name || num,
+        segment: draft.segment || 'private',
+        data: { draft, computed },
+        createdAt: ts,
+        updatedAt: ts,
+      })
+      .returning({ id: kpSessions.id });
+    return { id: inserted?.[0]?.id || 0, status: 'draft', draft, computed };
+  }
+
+  if (action === 'delete') {
+    const id = Number(input?.id);
+    if (!id) throw new EndpointError('Missing id', { code: 'VALIDATION_ERROR' });
+    await db.delete(kpSessions).where(eq(kpSessions.id, id)).run();
+    return { ok: true, deleted: id };
+  }
+
   if (action === 'estimate_item') {
     return estimateItemFromPresets(input?.item || {}, presets);
   }
