@@ -117,7 +117,7 @@ test('gallery-update.mjs converts PNG to genuine WebP and updates gallery.json +
 
     const out = execFileSync(
       'node',
-      [path.join(repoRoot, 'scripts', 'gallery-update.mjs'), '--root', tmpRoot, '--payload', payloadPath],
+      [path.join(repoRoot, 'scripts', 'gallery-update.mjs'), '--root', tmpRoot, '--payload', payloadPath, '--allow-local-paths'],
       { encoding: 'utf-8' },
     );
     const parsed = JSON.parse(out);
@@ -141,6 +141,9 @@ test('gallery-update.mjs converts PNG to genuine WebP and updates gallery.json +
     execFileSync('node', [path.join(repoRoot, 'scripts', 'gallery-update.mjs'), '--root', tmpRoot, '--payload', delPayload]);
     const afterDel = JSON.parse(fs.readFileSync(path.join(tmpRoot, 'src', 'data', 'gallery.json'), 'utf-8'));
     assert.equal(afterDel.length, 0);
+    assert.equal(fs.existsSync(webpAbs), false);
+    const dimsAfterDel = fs.readFileSync(path.join(tmpRoot, 'src', 'lib', 'imageDimensions.ts'), 'utf-8');
+    assert.equal(dimsAfterDel.includes(`"${gallery[0].image}"`), false);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

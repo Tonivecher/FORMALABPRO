@@ -12,10 +12,12 @@ from __future__ import annotations
 
 import concurrent.futures
 import html
+import ipaddress
 import json
 import os
 import re
 import shutil
+import socket
 import ssl
 import subprocess
 import urllib.error
@@ -34,6 +36,61 @@ HEADERS = {
     "Accept-Language": "ru-RU,ru;q=0.9",
 }
 SSL_CTX = ssl.create_default_context()
+
+
+def validate_public_url(url: str) -> str:
+    """Validate that url is http/https and resolves exclusively to public IPs."""
+    raw = str(url or "").strip()
+    if not raw:
+        raise ValueError("Empty URL")
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"Unsupported URL scheme: {parsed.scheme}")
+    hostname = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not hostname or hostname == "localhost" or hostname.endswith((".local", ".internal")):
+        raise ValueError(f"Blocked host: {hostname}")
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ValueError(f"Cannot resolve host: {hostname}") from exc
+    if not infos:
+        raise ValueError(f"No DNS records for host: {hostname}")
+    for info in infos:
+        ip_str = info[4][0]
+        ip = ipaddress.ip_address(ip_str)
+        addrs = [ip]
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+            addrs.append(ip.ipv4_mapped)
+        for addr in addrs:
+            if (
+                addr.is_private
+                or addr.is_loopback
+                or addr.is_link_local
+                or addr.is_multicast
+                or addr.is_reserved
+                or addr.is_unspecified
+            ):
+                raise ValueError(f"Blocked non-public IP for host: {hostname}")
+    return raw
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_SAFE_OPENER = urllib.request.build_opener(
+    urllib.request.HTTPSHandler(context=SSL_CTX),
+    _SafeRedirectHandler(),
+)
+
+
+def _safe_urlopen(req_or_url, timeout: int = 10):
+    target = req_or_url.full_url if isinstance(req_or_url, urllib.request.Request) else req_or_url
+    validate_public_url(target)
+    return _SAFE_OPENER.open(req_or_url, timeout=timeout)
 
 # Verified live Moscow suppliers (tested directly from VPS, 200 OK, zero CAPTCHA)
 MOSCOW_SUPPLIERS: dict[str, list[dict[str, Any]]] = {
@@ -337,6 +394,10 @@ def _find_chrome() -> str | None:
 
 def _fetch_via_cloudflare_browser(url: str, timeout: int = 18) -> str | None:
     """Render JS page via official Cloudflare Browser Rendering REST API when configured."""
+    try:
+        url = validate_public_url(url)
+    except ValueError:
+        return None
     account_id = (os.environ.get("CF_ACCOUNT_ID") or "").strip()
     api_token = (os.environ.get("CF_BROWSER_TOKEN") or os.environ.get("CF_API_TOKEN") or "").strip()
     if not account_id or not api_token:
@@ -361,6 +422,10 @@ def _fetch_via_cloudflare_browser(url: str, timeout: int = 18) -> str | None:
 
 def _fetch_via_local_chrome(url: str, timeout: int = 16) -> str | None:
     """Render dynamic JS page using local Headless Google Chrome (--dump-dom) like browser-skill."""
+    try:
+        url = validate_public_url(url)
+    except ValueError:
+        return None
     chrome = _find_chrome()
     if not chrome:
         return None
@@ -370,8 +435,13 @@ def _fetch_via_local_chrome(url: str, timeout: int = 16) -> str | None:
         "--no-sandbox",
         "--disable-gpu",
         "--disable-dev-shm-usage",
+        "--disable-extensions",
+        "--disable-background-networking",
+        "--disable-sync",
+        "--mute-audio",
         "--virtual-time-budget=4500",
         "--dump-dom",
+        "--",
         url,
     ]
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
@@ -400,10 +470,14 @@ def _is_captcha_gate(body: str) -> bool:
 
 
 def _fetch_html(url: str, timeout: int = 7, allow_browser: bool = True) -> str:
+    try:
+        url = validate_public_url(url)
+    except ValueError:
+        return ""
     body = ""
     try:
         req = urllib.request.Request(url, headers=HEADERS)
-        with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as r:
+        with _safe_urlopen(req, timeout=timeout) as r:
             body = r.read(350_000).decode("utf-8", "ignore")
     except Exception:
         body = ""

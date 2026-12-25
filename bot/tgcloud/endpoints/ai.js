@@ -1,6 +1,6 @@
-import { db, EndpointError, fetch } from 'sdk';
+import { cache, db, EndpointError, fetch } from 'sdk';
 import { guestBriefs } from '../schema.js';
-import { canManageGallery, ensureUser, ROLES } from '../lib/auth.js';
+import { canManageGallery, canManageKp, ensureUser, isOwner, ROLES } from '../lib/auth.js';
 import {
   dispatchLocalAi,
   fetchLocalAiJob,
@@ -19,6 +19,10 @@ export default async function (input, ctx) {
   const action = String(input?.action || '');
   if (action === 'guest_brief') {
     if (user.role === ROLES.BLOCKED) throw new EndpointError('Forbidden', { code: 'FORBIDDEN' });
+    const allowed = await cache.add(`brief_rl:${tgUser.id}`, 1, { ttl: 60 });
+    if (!allowed) {
+      throw new EndpointError('Слишком частая отправка. Повторите через минуту.', { code: 'RATE_LIMITED', status: 429 });
+    }
     await db
       .insert(guestBriefs)
       .values({
@@ -40,7 +44,13 @@ export default async function (input, ctx) {
     const w = await getWorkerConfig();
     if (!w.configured) return { ok: false };
     try {
-      const res = await fetch(`${w.url}/health`, { method: 'GET' });
+      const res = await fetch(`${w.url}/health`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${w.token}`,
+          'User-Agent': 'formalabpro-bot/1.0',
+        },
+      });
       if (!res.ok) return { ok: false };
       return await res.json();
     } catch {
@@ -51,7 +61,19 @@ export default async function (input, ctx) {
   if (action === 'poll_job') {
     const jobId = String(input?.jobId || '').trim();
     if (!jobId) throw new EndpointError('Missing jobId', { code: 'VALIDATION_ERROR' });
-    return await fetchLocalAiJob(jobId);
+    const job = await fetchLocalAiJob(jobId);
+    if (
+      job?.ok !== false &&
+      job?.meta?.owner_tg_id != null &&
+      Number(job.meta.owner_tg_id) !== Number(tgUser.id) &&
+      !isOwner(user.role)
+    ) {
+      throw new EndpointError('Forbidden', { code: 'FORBIDDEN' });
+    }
+    if (job?.kind === 'parse_tz' && !canManageKp(user.role)) {
+      throw new EndpointError('Forbidden', { code: 'FORBIDDEN' });
+    }
+    return job;
   }
 
   if (action === 'gallery_copy') {
@@ -61,6 +83,7 @@ export default async function (input, ctx) {
         title: input?.title || '',
         category: input?.category || '',
         materials: input?.materials || '',
+        meta: { owner_tg_id: Number(tgUser.id) },
       });
       if (d.ok) return { async: true, jobId: d.jobId };
     }
@@ -73,10 +96,12 @@ export default async function (input, ctx) {
   }
 
   if (action === 'parse_tz') {
+    if (!canManageKp(user.role)) throw new EndpointError('Forbidden', { code: 'FORBIDDEN' });
     if (!(await hasCloudAiKey())) {
       const d = await dispatchLocalAi('parse-tz', {
         text: String(input?.text || ''),
         filename: String(input?.filename || 'studio-tz.txt'),
+        meta: { owner_tg_id: Number(tgUser.id) },
       });
       if (d.ok) return { async: true, jobId: d.jobId };
     }

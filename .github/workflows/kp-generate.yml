@@ -59,19 +59,11 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           CHAT_ID: ${{ github.event.client_payload.notify_chat_id || github.event.inputs.notify_chat_id }}
         run: |
-          EXTRA=""
+          ARGS=(--input /tmp/kp_input.json --out-dir /tmp/kp_out --strict-validate)
           if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$CHAT_ID" ]; then
-            EXTRA="--send-telegram --chat-id $CHAT_ID"
+            ARGS+=(--send-telegram --chat-id "$CHAT_ID")
           fi
-          python3 bot/kp-engine/build_kp.py --input /tmp/kp_input.json --out-dir /tmp/kp_out --strict-validate $EXTRA
-
-      - name: Upload KP artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: formalab-kp-package
-          path: /tmp/kp_out/
-          retention-days: 7
+          python3 bot/kp-engine/build_kp.py "${ARGS[@]}"
 
       - name: Notify failure in Telegram
         if: failure()

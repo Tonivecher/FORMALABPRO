@@ -16,7 +16,7 @@ export default {
         alert: '#F09A7A',
       },
       fontFamily: {
-        sans: ['"Lay Grotesk"', '"Manrope"', 'system-ui', 'sans-serif'],
+        sans: ['"Manrope"', 'system-ui', 'sans-serif'],
         editorial: ['"PP Editorial Old"', 'Georgia', 'serif'],
       },
     },

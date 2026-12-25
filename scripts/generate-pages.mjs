@@ -20,6 +20,16 @@ function transpileAndLoad(relPath, transform = (src) => src) {
 }
 
 const rawGalleryJson = fs.readFileSync(path.join(rootDir, "src/data/gallery.json"), "utf-8");
+const rawDimsPath = path.join(rootDir, "src/lib/imageDimensions.ts");
+const imageDimensionsMap = {};
+if (fs.existsSync(rawDimsPath)) {
+  const dimsSrc = fs.readFileSync(rawDimsPath, "utf-8");
+  const rx = /"([^"]+)":\s*\{\s*width:\s*(\d+),\s*height:\s*(\d+)\s*\}/g;
+  let m;
+  while ((m = rx.exec(dimsSrc)) !== null) {
+    imageDimensionsMap[m[1]] = { width: Number(m[2]), height: Number(m[3]) };
+  }
+}
 const { landingPages } = await transpileAndLoad("src/data/landingPages.ts");
 const { galleryItems, studioContacts, studioName } = await transpileAndLoad(
   "src/data/siteContent.ts",
@@ -156,6 +166,15 @@ function buildJsonLd(page) {
 function buildPageHtml(page) {
   const canonical = `${SITE_URL}/${page.slug}/`;
   const ogImage = page.heroImage.startsWith("http") ? page.heroImage : `${SITE_URL}${page.heroImage}`;
+  const ogImageType = ogImage.endsWith(".png")
+    ? "image/png"
+    : ogImage.endsWith(".jpg") || ogImage.endsWith(".jpeg")
+      ? "image/jpeg"
+      : "image/webp";
+  const heroDims = imageDimensionsMap[page.heroImage] ?? null;
+  const ogDimsMeta = heroDims
+    ? `\n    <meta property="og:image:width" content="${heroDims.width}" />\n    <meta property="og:image:height" content="${heroDims.height}" />`
+    : "";
   const specHtml = page.specRows
     ? `<section><h2>Ключевые условия и сроки</h2><table><tbody>${page.specRows
         .map((r) => `<tr><th>${esc(r.label)}</th><td>${esc(r.value)}</td></tr>`)
@@ -222,6 +241,8 @@ function buildPageHtml(page) {
     <meta property="og:title" content="${esc(page.title)}" />
     <meta property="og:description" content="${esc(page.metaDescription)}" />
     <meta property="og:image" content="${ogImage}" />
+    <meta property="og:image:secure_url" content="${ogImage}" />
+    <meta property="og:image:type" content="${ogImageType}" />${ogDimsMeta}
     <meta property="og:image:alt" content="${esc(page.heroImageAlt)}" />
 
     <meta name="twitter:card" content="summary_large_image" />
@@ -477,6 +498,31 @@ ${navLinks}
 `;
 }
 
+function syncIndexGalleryPrerender() {
+  const indexPath = path.join(rootDir, "index.html");
+  if (!fs.existsSync(indexPath)) return;
+  const src = fs.readFileSync(indexPath, "utf-8");
+  const cards = galleryItems
+    .map((item) => {
+      const dims = imageDimensionsMap[item.image];
+      const dimAttrs = dims ? ` width="${dims.width}" height="${dims.height}"` : "";
+      return [
+        "          <article>",
+        `            <h3>${esc(item.title)}</h3>`,
+        `            <img src="${esc(item.image)}" alt="${esc(item.alt)}"${dimAttrs} loading="lazy" />`,
+        `            <p>${esc(item.description)}</p>`,
+        "          </article>",
+      ].join("\n");
+    })
+    .join("\n");
+  const replacement = `<section id="gallery">\n          <h2>Реализованные объекты и портфолио</h2>\n${cards}\n        </section>`;
+  const next = src.replace(/<section id="gallery">[\s\S]*?<\/section>/, replacement);
+  if (next !== src) {
+    fs.writeFileSync(indexPath, next, "utf-8");
+    console.log("Updated:", path.relative(rootDir, indexPath), "(#gallery prerender)");
+  }
+}
+
 for (const page of landingPages) {
   const dir = path.join(rootDir, page.slug);
   fs.mkdirSync(dir, { recursive: true });
@@ -484,6 +530,8 @@ for (const page of landingPages) {
   fs.writeFileSync(outPath, buildPageHtml(page), "utf-8");
   console.log("Generated:", path.relative(rootDir, outPath));
 }
+
+syncIndexGalleryPrerender();
 
 const sitemapPath = path.join(rootDir, "public", "sitemap.xml");
 fs.writeFileSync(sitemapPath, buildSitemap(), "utf-8");

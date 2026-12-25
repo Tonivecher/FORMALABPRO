@@ -58,7 +58,7 @@ export default async function (cq) {
     if (!isOwner(role)) return;
     const [, , targetIdStr, nextRole] = data.split(':');
     const targetId = Number(targetIdStr);
-    if (!targetId || ![ROLES.FULL, ROLES.GALLERY, ROLES.BLOCKED].includes(nextRole)) return;
+    if (!targetId || targetId === Number(tgId) || ![ROLES.FULL, ROLES.GALLERY, ROLES.BLOCKED].includes(nextRole)) return;
     await setUserRole(targetId, nextRole);
     await editHtml(
       chatId,
@@ -97,6 +97,10 @@ export default async function (cq) {
     const job = await fetchLocalAiJob(jobId);
     if (!job.ok || job.status !== 'done' || !job.result) {
       await sendHtml(chatId, `Результат AI ещё не готов или не найден (${escHtml(job.error || job.status || 'ошибка')}).`);
+      return;
+    }
+    if (job.meta?.owner_tg_id != null && Number(job.meta.owner_tg_id) !== Number(tgId) && !isOwner(role)) {
+      await sendHtml(chatId, 'Нет доступа к этому результату AI.');
       return;
     }
     if (job.kind === 'gallery_copy') {
@@ -139,6 +143,10 @@ export default async function (cq) {
     if (!canManageKp(role)) return;
     const jobId = data.split(':').slice(2).join(':');
     const job = await fetchLocalAiJob(jobId);
+    if (job?.meta?.owner_tg_id != null && Number(job.meta.owner_tg_id) !== Number(tgId) && !isOwner(role)) {
+      await sendHtml(chatId, 'Нет доступа к этому результату AI.');
+      return;
+    }
     const text = String(job?.result?.original || job?.result?.text || '').trim();
     if (!text) {
       await sendHtml(chatId, 'Не удалось получить исходный текст.');

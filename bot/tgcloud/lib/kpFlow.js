@@ -387,6 +387,7 @@ export async function handleIncomingTzInput(chatId, tgId, input) {
       filename: input.filename || '',
       mime_type: input.mimeType || '',
       notify_chat_id: chatId,
+      meta: { owner_tg_id: Number(tgId) },
     });
     if (dispatched.ok) {
       await sendHtml(

@@ -201,6 +201,11 @@ export default async function (message) {
   if (cmd === '/claim') {
     const code = rawText.split(/\s+/)[1] || '';
     await safeDelete(chatId, message.message_id);
+    const allowed = await cache.add(`claim_rl:${tgId}`, 1, { ttl: 10 });
+    if (!allowed) {
+      await sendHtml(chatId, 'Слишком частые попытки. Подождите 10 секунд.');
+      return;
+    }
     const res = await redeemClaimCode(message.from, code);
     if (!res.ok) {
       await sendHtml(chatId, escHtml(res.error));
@@ -278,6 +283,10 @@ export default async function (message) {
     return;
   }
   if (cmd === '/search' || cmd === '/web' || cmd === '/google') {
+    if (!canManageKp(role)) {
+      await sendHtml(chatId, 'Поиск и AI-чат доступны ролям с полным доступом.');
+      return;
+    }
     const q = rawText.replace(/^\/(?:search|web|google)(?:@\S+)?\s*/i, '').trim();
     if (!q) {
       await sendHtml(chatId, 'Напишите запрос после команды, например:\n<code>/search ГОСТ на кухонную мебель</code>\nИли просто задайте вопрос в чат — поиск включится сам.');
@@ -290,6 +299,7 @@ export default async function (message) {
       force_web: true,
       search_api_key: typeof searchKey === 'string' ? searchKey.trim() : '',
       notify_chat_id: chatId,
+      meta: { owner_tg_id: Number(tgId) },
     });
     if (dispatched.ok) {
       await sendHtml(
@@ -376,6 +386,7 @@ export default async function (message) {
       const dispatched = await dispatchLocalAi('transcribe', {
         file_id: message.voice.file_id,
         notify_chat_id: chatId,
+        meta: { owner_tg_id: Number(tgId) },
       });
       if (dispatched.ok) {
         await sendHtml(
@@ -449,7 +460,7 @@ export default async function (message) {
   }
 
   // Free-text message outside active wizard -> answer via local VPS Qwen3.5-2B + live zero-captcha web search.
-  if (rawText.length >= 2) {
+  if (rawText.length >= 2 && canManageKp(role)) {
     await react(chatId, message.message_id, '👀');
     const searchKey = await kv.get('secret:search_api_key');
     const hasSearchKey = typeof searchKey === 'string' && searchKey.trim().length > 8;
@@ -457,6 +468,7 @@ export default async function (message) {
       text: rawText,
       search_api_key: hasSearchKey ? searchKey.trim() : '',
       notify_chat_id: chatId,
+      meta: { owner_tg_id: Number(tgId) },
     });
     if (dispatched.ok) {
       const isPriceQuery = /цен|поч[её]м|сколько\s+стоит|где\s+купить|дсп|лдсп|мдф|фанер|шпон|поставщ/i.test(rawText);

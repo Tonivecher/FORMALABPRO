@@ -9,6 +9,87 @@ import {
 } from '../lib/github.js';
 import { nowSec } from '../lib/html.js';
 
+const ALLOWED_GALLERY_OPS = new Set([
+  'add_case',
+  'update_case',
+  'add_slides',
+  'replace_cover',
+  'reorder',
+  'delete_case',
+]);
+const SAFE_PROJECT_SRC_RE = /^\/projects\/[a-zA-Z0-9._-]+\.webp$/;
+
+function assertSafeProjectSrc(raw) {
+  const src = String(raw || '').trim();
+  if (!SAFE_PROJECT_SRC_RE.test(src) || src.includes('..')) {
+    throw new EndpointError('Некорректный путь изображения', { code: 'VALIDATION_ERROR' });
+  }
+  return src;
+}
+
+function sanitizeMediaSpec(spec) {
+  if (!spec || typeof spec !== 'object' || Array.isArray(spec)) return null;
+  const out = {};
+  if (typeof spec.telegram_file_id === 'string' && spec.telegram_file_id.trim()) {
+    out.telegram_file_id = spec.telegram_file_id.trim();
+  }
+  if (spec.src !== undefined) {
+    out.src = assertSafeProjectSrc(spec.src);
+  }
+  if (spec.alt !== undefined) out.alt = String(spec.alt);
+  if (spec.caption !== undefined) out.caption = String(spec.caption);
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+export function sanitizeGalleryOp(rawOp) {
+  if (!rawOp || typeof rawOp !== 'object' || Array.isArray(rawOp)) {
+    throw new EndpointError('Missing op payload', { code: 'VALIDATION_ERROR' });
+  }
+  const op = String(rawOp.op || '').trim();
+  if (!ALLOWED_GALLERY_OPS.has(op)) {
+    throw new EndpointError('Недопустимая операция галереи', { code: 'VALIDATION_ERROR' });
+  }
+
+  const out = { op };
+  for (const field of ['id', 'title', 'category', 'span', 'description', 'materials', 'task', 'scope', 'result', 'alt', 'cover_file_id']) {
+    if (rawOp[field] !== undefined) out[field] = rawOp[field];
+  }
+  if (typeof rawOp.position === 'number' && Number.isFinite(rawOp.position)) {
+    out.position = rawOp.position;
+  }
+  if (rawOp.image !== undefined) {
+    out.image = assertSafeProjectSrc(rawOp.image);
+  }
+  if (rawOp.cover !== undefined) {
+    const cleanCover = sanitizeMediaSpec(rawOp.cover);
+    if (cleanCover) out.cover = cleanCover;
+  }
+  if (Array.isArray(rawOp.slides)) {
+    out.slides = rawOp.slides.map(sanitizeMediaSpec).filter(Boolean);
+  }
+  if (Array.isArray(rawOp.images)) {
+    out.images = rawOp.images.map((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        throw new EndpointError('Некорректный путь изображения', { code: 'VALIDATION_ERROR' });
+      }
+      const img = { src: assertSafeProjectSrc(item.src) };
+      if (item.alt !== undefined) img.alt = String(item.alt);
+      if (item.caption !== undefined) img.caption = String(item.caption);
+      return img;
+    });
+  }
+  if (Array.isArray(rawOp.ids)) {
+    out.ids = rawOp.ids.map((v) => String(v));
+  }
+  if (rawOp.move && typeof rawOp.move === 'object' && !Array.isArray(rawOp.move)) {
+    out.move = {
+      id: String(rawOp.move.id || ''),
+      direction: String(rawOp.move.direction || ''),
+    };
+  }
+  return out;
+}
+
 export default async function (input, ctx) {
   const tgUser = ctx?.initData?.user;
   if (!tgUser?.id) throw new EndpointError('Unauthorized', { code: 'UNAUTHORIZED' });
@@ -35,10 +116,7 @@ export default async function (input, ctx) {
   }
 
   if (action === 'queue_op') {
-    const opObj = input?.op;
-    if (!opObj || !opObj.op) {
-      throw new EndpointError('Missing op payload', { code: 'VALIDATION_ERROR' });
-    }
+    const opObj = sanitizeGalleryOp(input?.op);
     await db
       .insert(galleryPendingOps)
       .values({

@@ -23,6 +23,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -54,6 +55,61 @@ SITE_URL = os.environ.get("SITE_URL", "https://formalabpro.tech").rstrip("/")
 # Single shared lock for memory-heavy workloads (Chrome/LibreOffice/Vite/llama.cpp/whisper.cpp)
 # so 2 GB RAM VPS never runs two heavy engines concurrently.
 HEAVY_LOCK = threading.Lock()
+JOB_QUEUE_SEM = threading.BoundedSemaphore(6)
+_CLEANUP_LOCK = threading.Lock()
+_LAST_CLEANUP_TS = 0.0
+ARTIFACT_TTL_SEC = int(os.environ.get("WORKER_ARTIFACT_TTL_SEC", str(48 * 3600)))
+
+
+def cleanup_old_artifacts(max_age_sec: int = ARTIFACT_TTL_SEC) -> None:
+    """Remove expired AI job records and generated KP packages to protect disk and client privacy."""
+    cutoff = time.time() - max(60, int(max_age_sec))
+    ai_dir = DATA_DIR / "ai"
+    if ai_dir.is_dir():
+        for entry in ai_dir.glob("*.json"):
+            try:
+                if entry.stat().st_mtime < cutoff:
+                    entry.unlink()
+            except OSError:
+                pass
+    kp_dir = DATA_DIR / "kp"
+    if kp_dir.is_dir():
+        for entry in kp_dir.iterdir():
+            try:
+                if entry.is_dir() and entry.stat().st_mtime < cutoff:
+                    shutil.rmtree(entry, ignore_errors=True)
+            except OSError:
+                pass
+
+
+def maybe_cleanup_old_artifacts() -> None:
+    global _LAST_CLEANUP_TS
+    now = time.time()
+    if now - _LAST_CLEANUP_TS < 3600:
+        return
+    if not _CLEANUP_LOCK.acquire(blocking=False):
+        return
+    try:
+        if time.time() - _LAST_CLEANUP_TS >= 3600:
+            _LAST_CLEANUP_TS = time.time()
+            cleanup_old_artifacts()
+    finally:
+        _CLEANUP_LOCK.release()
+
+
+def _enqueue_job(target, args: tuple[Any, ...]) -> bool:
+    maybe_cleanup_old_artifacts()
+    if not JOB_QUEUE_SEM.acquire(blocking=False):
+        return False
+
+    def _runner() -> None:
+        try:
+            target(*args)
+        finally:
+            JOB_QUEUE_SEM.release()
+
+    threading.Thread(target=_runner, daemon=True).start()
+    return True
 
 
 def send_telegram_message(
@@ -243,11 +299,11 @@ def run_ai_job(job_id: str, kind: str, payload: dict[str, Any]) -> None:
     with HEAVY_LOCK:
         try:
             if kind == "gallery_copy":
-                result = generate_gallery_copy_local(payload, BOT_TOKEN)
+                result = generate_gallery_copy_local(payload, BOT_TOKEN, allow_local_paths=False)
             elif kind == "parse_tz":
-                result = parse_tz_local(payload, BOT_TOKEN)
+                result = parse_tz_local(payload, BOT_TOKEN, allow_local_paths=False)
             elif kind == "transcribe":
-                result = transcribe_voice_local(payload, BOT_TOKEN)
+                result = transcribe_voice_local(payload, BOT_TOKEN, allow_local_paths=False)
             elif kind == "chat":
                 text_q = str(payload.get("text") or "")
                 search_key = str(payload.get("search_api_key") or "").strip()
@@ -568,6 +624,10 @@ def run_ai_job(job_id: str, kind: str, payload: dict[str, Any]) -> None:
 
 
 class Handler(BaseHTTPRequestHandler):
+    def setup(self) -> None:
+        super().setup()
+        self.connection.settimeout(30.0)
+
     def log_message(self, fmt: str, *args: Any) -> None:
         sys.stdout.write(f"[worker] {self.address_string()} - {fmt % args}\n")
         sys.stdout.flush()
@@ -579,6 +639,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
+
+    def _is_authorized(self) -> bool:
+        if not WORKER_SECRET:
+            return False
+        auth = self.headers.get("Authorization", "")
+        if not auth.startswith("Bearer "):
+            return False
+        supplied = auth[7:].strip()
+        return hmac.compare_digest(supplied, WORKER_SECRET)
 
     def _check_auth(self) -> bool:
         if not WORKER_SECRET:
@@ -604,6 +673,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         path = self.path.split("?", 1)[0]
         if path == "/health":
+            if not self._is_authorized():
+                self._send_json(200, {"ok": True, "service": "formalab-worker"})
+                return
             gal_path = SITE_REPO_DIR / "src" / "data" / "gallery.json"
             count = 0
             if gal_path.is_file():
@@ -690,7 +762,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             kind = ai_routes[path]
             job_id = f"ai_{kind[:3]}_{int(time.time() * 1000)}"
-            threading.Thread(target=run_ai_job, args=(job_id, kind, payload), daemon=True).start()
+            if not _enqueue_job(run_ai_job, (job_id, kind, payload)):
+                self._send_json(429, {"ok": False, "error": "Worker queue busy"})
+                return
             self._send_json(202, {"ok": True, "job_id": job_id, "kind": kind, "queued": True})
             return
 
@@ -707,14 +781,25 @@ class Handler(BaseHTTPRequestHandler):
 
         job_id = f"{'gal' if 'gallery' in path else 'kp'}_{int(time.time() * 1000)}"
         target = run_gallery_job if path == "/api/gallery/publish" else run_kp_job
-        threading.Thread(target=target, args=(job_id, payload), daemon=True).start()
+        if not _enqueue_job(target, (job_id, payload)):
+            self._send_json(429, {"ok": False, "error": "Worker queue busy"})
+            return
         self._send_json(202, {"ok": True, "job_id": job_id, "queued": True})
 
 
 def main() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     (DATA_DIR / "ai").mkdir(parents=True, exist_ok=True)
+    cleanup_old_artifacts()
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
+
+    def _stop(signum: int, _frame: Any) -> None:
+        sys.stdout.write(f"[worker] Received signal {signum}, shutting down...\n")
+        sys.stdout.flush()
+        threading.Thread(target=srv.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGINT, _stop)
     sys.stdout.write(f"FORMALAB worker listening on http://{HOST}:{PORT}\n")
     sys.stdout.flush()
     srv.serve_forever()

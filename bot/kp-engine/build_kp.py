@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import mimetypes
 import os
@@ -57,7 +58,7 @@ def send_package_telegram(token: str, chat_id: str, data: dict[str, Any], files:
     msg_body = json.dumps(
         {
             "chat_id": chat_id,
-            "text": f"<b>Пакет КП {data['kp_number']} готов</b>\n\n{summary}",
+            "text": f"<b>Пакет КП {html.escape(str(data['kp_number']))} готов</b>\n\n{html.escape(summary)}",
             "parse_mode": "HTML",
             "reply_markup": {
                 "inline_keyboard": [

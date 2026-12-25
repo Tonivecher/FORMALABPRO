@@ -1,5 +1,5 @@
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { cn } from "../lib/utils";
 
@@ -59,9 +59,10 @@ export function EditorialHeading({
     return (
       <Tag id={id} className={cn(className)}>
         {lines.map((line, idx) => (
-          <span key={idx} className="block">
-            {line}
-          </span>
+          <Fragment key={idx}>
+            <span className="block">{line}</span>
+            {idx < lines.length - 1 ? " " : null}
+          </Fragment>
         ))}
       </Tag>
     );
@@ -79,14 +80,17 @@ export function EditorialHeading({
       viewport={{ once: true, amount: 0.15 }}
     >
       {lines.map((line, idx) => (
-        <span key={idx} className="atoll-line-mask">
-          <motion.span
-            variants={lineVariants}
-            className="block origin-bottom-left will-change-transform"
-          >
-            {line}
-          </motion.span>
-        </span>
+        <Fragment key={idx}>
+          <span className="atoll-line-mask">
+            <motion.span
+              variants={lineVariants}
+              className="block origin-bottom-left will-change-transform"
+            >
+              {line}
+            </motion.span>
+          </span>
+          {idx < lines.length - 1 ? " " : null}
+        </Fragment>
       ))}
     </MotionTag>
   );

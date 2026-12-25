@@ -8,6 +8,7 @@ import http from 'node:http';
 
 const HOST = process.env.BOT_HOST || '127.0.0.1';
 const PORT = Number(process.env.BOT_PORT || 8788);
+const BOT_MODE = (process.env.BOT_MODE || 'polling').trim().toLowerCase();
 const BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 const WEBHOOK_SECRET = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
 const WORKER_URL = (process.env.WORKER_INTERNAL_URL || 'http://127.0.0.1:8787').trim();
@@ -82,7 +83,8 @@ function verifyTelegramInitData(initDataRaw) {
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
 
   const authDate = Number(params.get('auth_date') || 0);
-  if (authDate > 0 && Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400 * 7) {
+  const maxAgeSec = Math.max(60, Number(process.env.INIT_DATA_MAX_AGE_SEC || 86400));
+  if (!Number.isFinite(authDate) || authDate <= 0 || Math.abs(Math.floor(Date.now() / 1000) - authDate) > maxAgeSec) {
     return null;
   }
 
@@ -108,6 +110,9 @@ function readJsonBody(req, maxBytes = 2 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let total = 0;
+    req.setTimeout(15_000, () => {
+      req.destroy(new Error('Request timeout'));
+    });
     req.on('data', (chunk) => {
       total += chunk.length;
       if (total > maxBytes) {
@@ -142,13 +147,17 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && urlPath === '/telegram/webhook') {
-    if (WEBHOOK_SECRET) {
-      const hdr = String(req.headers['x-telegram-bot-api-secret-token'] || '');
-      const a = Buffer.from(hdr);
-      const b = Buffer.from(WEBHOOK_SECRET);
-      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-        return sendJson(res, 403, { ok: false, error: 'Invalid secret token' });
-      }
+    if (BOT_MODE !== 'webhook') {
+      return sendJson(res, 404, { ok: false, error: 'Webhook disabled' });
+    }
+    if (!WEBHOOK_SECRET) {
+      return sendJson(res, 503, { ok: false, error: 'Webhook secret not configured' });
+    }
+    const hdr = String(req.headers['x-telegram-bot-api-secret-token'] || '');
+    const a = Buffer.from(hdr);
+    const b = Buffer.from(WEBHOOK_SECRET);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return sendJson(res, 403, { ok: false, error: 'Invalid secret token' });
     }
     let update;
     try {
@@ -206,10 +215,35 @@ const server = http.createServer(async (req, res) => {
   return sendJson(res, 404, { ok: false, error: 'Not found' });
 });
 
+function describeMessageForLog(msg) {
+  if (typeof msg?.text === 'string') {
+    const trimmed = msg.text.trim();
+    const parts = trimmed.split(/\s+/);
+    const cmd = (parts[0] || '').toLowerCase().split('@')[0];
+    if (cmd === '/config') {
+      const key = (parts[1] || 'status').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 32) || 'status';
+      return `[cmd:/config key=${key} <redacted>]`;
+    }
+    if (cmd === '/claim') {
+      return '[cmd:/claim <redacted>]';
+    }
+    if (cmd.startsWith('/')) {
+      return `[cmd:${cmd.slice(0, 32)}]`;
+    }
+    return `[text len=${trimmed.length}]`;
+  }
+  if (msg?.photo) return '[photo]';
+  if (msg?.voice) return '[voice]';
+  if (msg?.document) return '[doc]';
+  return '[other]';
+}
+
+let shuttingDown = false;
+
 async function processUpdate(update) {
   try {
     if (update?.message) {
-      console.log(`[update] message from ${update.message.from?.id}: ${update.message.text || (update.message.photo ? '[photo]' : update.message.voice ? '[voice]' : update.message.document ? '[doc]' : '[other]')}`);
+      console.log(`[update] message from ${update.message.from?.id}: ${describeMessageForLog(update.message)}`);
       await handleMessage(update.message);
     } else if (update?.callback_query) {
       console.log(`[update] callback_query from ${update.callback_query.from?.id}: ${update.callback_query.data}`);
@@ -229,7 +263,7 @@ async function startPollingLoop() {
   }
 
   let offset = Number((await kv.get('sys:poll_offset')) || 0);
-  while (true) {
+  while (!shuttingDown) {
     try {
       const updates = await api.getUpdates({
         offset,
@@ -249,15 +283,41 @@ async function startPollingLoop() {
         await kv.set('sys:poll_offset', offset);
       }
     } catch (err) {
+      if (shuttingDown) break;
       console.error('[polling] getUpdates error:', err?.message || err);
       await new Promise((r) => setTimeout(r, 3000));
     }
   }
 }
 
+function gracefulShutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[shutdown] Received ${signal}, closing server and SQLite...`);
+  server.close(() => {
+    try {
+      sqlite.close();
+    } catch {
+      // Ignore close error on exit.
+    }
+    process.exit(0);
+  });
+  setTimeout(() => {
+    try {
+      sqlite.close();
+    } catch {
+      // Ignore close error on forced exit.
+    }
+    process.exit(0);
+  }, 5000).unref();
+}
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+
 server.listen(PORT, HOST, () => {
-  console.log(`FORMALAB standalone bot listening on http://${HOST}:${PORT}`);
-  if ((process.env.BOT_MODE || 'polling') !== 'webhook') {
+  console.log(`FORMALAB standalone bot listening on http://${HOST}:${PORT} (mode=${BOT_MODE})`);
+  if (BOT_MODE !== 'webhook') {
     void startPollingLoop();
   }
 });

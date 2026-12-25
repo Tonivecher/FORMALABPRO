@@ -15,28 +15,18 @@
   unicode-range: U+0301, U+0400-045F, U+2116;
 }
 @font-face {
-  font-family: "Lay Grotesk";
+  font-family: "Manrope";
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url("/studio/fonts/LayGroteskTrialRegular.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+2000-206F;
+  src: url("/studio/fonts/Manrope-Regular.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Lay Grotesk";
+  font-family: "Manrope";
   font-style: normal;
   font-display: swap;
   font-weight: 600 700;
-  src: url("/studio/fonts/LayGroteskTrialMedium.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+2000-206F;
-}
-@font-face {
-  font-family: "Lay Grotesk";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 300 700;
-  src: url("/studio/fonts/manrope-cyrillic-wght-normal.woff2") format("woff2-variations");
-  unicode-range: U+0301, U+0400-045F, U+2116;
+  src: url("/studio/fonts/Manrope-SemiBold.woff2") format("woff2");
 }
 
 @tailwind base;

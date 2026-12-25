@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpRight, CheckCircle2, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 import { landingPages, type LandingPageData } from "../data/landingPages";
 import { galleryItems, studioContacts } from "../data/siteContent";
@@ -17,6 +17,7 @@ import type { GalleryItem } from "../types/site";
 export function LandingPageView({ page }: { page: LandingPageData }) {
   const [selectedItem, setSelectedItem] = useState<GalleryItem | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const shouldReduceMotion = useReducedMotion();
 
   const selectedGallery = (page.galleryIds ?? [])
     .map((id) => galleryItems.find((item) => item.id === id))
@@ -240,6 +241,7 @@ export function LandingPageView({ page }: { page: LandingPageData }) {
                     }}
                     role="button"
                     tabIndex={0}
+                    aria-label={`${item.title}. Открыть спецификацию и фотографии кейса`}
                     className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-md border border-white/10 bg-graphite transition-colors hover:border-brass/40"
                   >
                     <div className="aspect-[16/10] w-full overflow-hidden bg-ink/50">
@@ -291,7 +293,9 @@ export function LandingPageView({ page }: { page: LandingPageData }) {
                     <div key={item.question} className="border-b border-white/8 pb-3">
                       <button
                         type="button"
+                        id={`landing-faq-btn-${idx}`}
                         aria-expanded={isOpen}
+                        aria-controls={`landing-faq-answer-${idx}`}
                         onClick={() => setOpenFaq(isOpen ? null : idx)}
                         className="group flex min-h-[44px] w-full items-start justify-between gap-4 py-3 text-left"
                       >
@@ -309,10 +313,13 @@ export function LandingPageView({ page }: { page: LandingPageData }) {
                       <AnimatePresence initial={false}>
                         {isOpen ? (
                           <motion.div
-                            initial={{ height: 0, opacity: 0 }}
+                            id={`landing-faq-answer-${idx}`}
+                            role="region"
+                            aria-labelledby={`landing-faq-btn-${idx}`}
+                            initial={shouldReduceMotion ? { opacity: 1 } : { height: 0, opacity: 0 }}
                             animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.25 }}
+                            exit={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.25 }}
                             className="overflow-hidden"
                           >
                             <p className="max-w-[62ch] pb-3 text-sm leading-7 text-paper/70">

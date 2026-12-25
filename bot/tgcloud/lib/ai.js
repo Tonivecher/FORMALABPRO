@@ -1,7 +1,7 @@
 import { api, fetch, kv } from 'sdk';
 import { CATEGORIES, RAL_CATALOG } from './config.js';
 import { getWorkerConfig } from './github.js';
-import { cleanPlain, stripSlop, uint8ToBase64 } from './html.js';
+import { cleanPlain, isValidHttpsUrl, stripSlop, uint8ToBase64 } from './html.js';
 
 export async function hasCloudAiKey() {
   const apiKey = await kv.get('secret:ai_api_key');
@@ -92,6 +92,9 @@ async function callLlm(systemPrompt, userPrompt, opts = {}) {
 
   try {
     if (cfg.provider === 'openai') {
+      if (cfg.base && !isValidHttpsUrl(cfg.base)) {
+        return { ok: false, reason: 'invalid_ai_base' };
+      }
       const endpoint = `${cfg.base || 'https://api.openai.com/v1'}/chat/completions`;
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -116,14 +119,17 @@ async function callLlm(systemPrompt, userPrompt, opts = {}) {
       return text ? { ok: true, text } : { ok: false, reason: 'empty_response' };
     }
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model || 'gemini-2.5-flash')}:generateContent`;
     const parts = [{ text: userPrompt }];
     if (opts.inlineData) {
       parts.push({ inlineData: opts.inlineData });
     }
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': cfg.apiKey,
+      },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts }],

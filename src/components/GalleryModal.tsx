@@ -99,7 +99,7 @@ export function GalleryModal({ item, onClose }: GalleryModalProps) {
         ? document.activeElement
         : null;
 
-    window.setTimeout(() => closeButtonRef.current?.focus(), 0);
+    const focusTimer = window.setTimeout(() => closeButtonRef.current?.focus(), 0);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -157,6 +157,7 @@ export function GalleryModal({ item, onClose }: GalleryModalProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
+      window.clearTimeout(focusTimer);
       window.removeEventListener("keydown", handleKeyDown);
       previouslyFocused?.focus();
     };

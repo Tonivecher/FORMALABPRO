@@ -58,14 +58,25 @@ function uniqueId(base, items) {
   return `${base}-${i}`;
 }
 
+const SAFE_PROJECT_SRC_RE = /^\/projects\/[a-zA-Z0-9._-]+\.webp$/;
+
+function assertSafeProjectSrc(raw) {
+  const src = String(raw || "").trim();
+  if (!SAFE_PROJECT_SRC_RE.test(src) || src.includes("..")) {
+    throw new Error(`Invalid project image path: ${src}`);
+  }
+  return src;
+}
+
 function parseArgs(argv) {
-  const args = { root: DEFAULT_ROOT, payload: null, stdin: false, dryRun: false };
+  const args = { root: DEFAULT_ROOT, payload: null, stdin: false, dryRun: false, allowLocalPaths: false };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--root") args.root = path.resolve(argv[++i]);
     else if (a === "--payload") args.payload = path.resolve(argv[++i]);
     else if (a === "--stdin") args.stdin = true;
     else if (a === "--dry-run") args.dryRun = true;
+    else if (a === "--allow-local-paths") args.allowLocalPaths = true;
     else throw new Error(`Unknown argument: ${a}`);
   }
   return args;
@@ -169,7 +180,7 @@ async function downloadTelegramFile(fileId, token, destPath) {
   fs.writeFileSync(destPath, buf);
 }
 
-async function materializeImage(mediaSpec, targetRelName, rootDir, token, dryRun) {
+async function materializeImage(mediaSpec, targetRelName, rootDir, token, dryRun, allowLocalPaths) {
   const relPath = `/projects/${targetRelName}`;
   const absPath = path.join(rootDir, "public", "projects", targetRelName);
   if (dryRun) {
@@ -179,6 +190,9 @@ async function materializeImage(mediaSpec, targetRelName, rootDir, token, dryRun
   try {
     let sourcePath;
     if (mediaSpec.local_path) {
+      if (!allowLocalPaths) {
+        throw new Error("local_path is disabled without --allow-local-paths");
+      }
       sourcePath = path.resolve(mediaSpec.local_path);
       if (!fs.existsSync(sourcePath)) {
         throw new Error(`Local image not found: ${sourcePath}`);
@@ -253,7 +267,7 @@ function validateSpan(span, fallback = "landscape") {
 }
 
 async function applyOp(opObj, ctx) {
-  const { items, dimMap, rootDir, token, dryRun, summary } = ctx;
+  const { items, dimMap, rootDir, token, dryRun, allowLocalPaths, removedPaths, summary } = ctx;
   const projectsDir = path.join(rootDir, "public", "projects");
   const op = opObj.op;
 
@@ -262,11 +276,11 @@ async function applyOp(opObj, ctx) {
     const id = uniqueId(baseSlug, items);
     const category = validateCategory(opObj.category || "Private Interior");
     const coverSpec = opObj.cover || (opObj.cover_file_id ? { telegram_file_id: opObj.cover_file_id } : null);
-    let imagePath = opObj.image || "";
+    let imagePath = opObj.image ? assertSafeProjectSrc(opObj.image) : "";
     let autoSpan = "landscape";
     if (coverSpec) {
       const fileName = pickFileName(id, "", projectsDir);
-      const res = await materializeImage(coverSpec, fileName, rootDir, token, dryRun);
+      const res = await materializeImage(coverSpec, fileName, rootDir, token, dryRun, allowLocalPaths);
       imagePath = res.relPath;
       dimMap[res.relPath] = { width: res.width, height: res.height };
       autoSpan = inferSpan(res.width, res.height);
@@ -282,7 +296,7 @@ async function applyOp(opObj, ctx) {
       const spec = s.telegram_file_id || s.local_path ? s : null;
       if (spec) {
         const slideFile = pickFileName(id, `-angle-${i + 2}`, projectsDir);
-        const res = await materializeImage(spec, slideFile, rootDir, token, dryRun);
+        const res = await materializeImage(spec, slideFile, rootDir, token, dryRun, allowLocalPaths);
         dimMap[res.relPath] = { width: res.width, height: res.height };
         slides.push({
           src: res.relPath,
@@ -291,7 +305,7 @@ async function applyOp(opObj, ctx) {
         });
       } else if (s.src) {
         slides.push({
-          src: s.src,
+          src: assertSafeProjectSrc(s.src),
           alt: sanitizeText(s.alt || opObj.title || id),
           ...(s.caption ? { caption: sanitizeText(s.caption) } : {}),
         });
@@ -332,7 +346,7 @@ async function applyOp(opObj, ctx) {
       if (opObj.images.length === 0) delete target.images;
       else {
         target.images = opObj.images.map((s) => ({
-          src: s.src,
+          src: assertSafeProjectSrc(s.src),
           alt: sanitizeText(s.alt || target.title),
           ...(s.caption ? { caption: sanitizeText(s.caption) } : {}),
         }));
@@ -353,7 +367,7 @@ async function applyOp(opObj, ctx) {
     for (let i = 0; i < incoming.length; i += 1) {
       const s = incoming[i];
       const slideFile = pickFileName(target.id, `-angle-${current.length + 2}`, projectsDir);
-      const res = await materializeImage(s, slideFile, rootDir, token, dryRun);
+      const res = await materializeImage(s, slideFile, rootDir, token, dryRun, allowLocalPaths);
       dimMap[res.relPath] = { width: res.width, height: res.height };
       current.push({
         src: res.relPath,
@@ -374,8 +388,9 @@ async function applyOp(opObj, ctx) {
     const coverSpec = opObj.cover || (opObj.cover_file_id ? { telegram_file_id: opObj.cover_file_id } : null);
     if (!coverSpec) throw new Error("replace_cover requires cover media");
     const fileName = pickFileName(target.id, `-cover-${Date.now().toString(36).slice(-4)}`, projectsDir);
-    const res = await materializeImage(coverSpec, fileName, rootDir, token, dryRun);
+    const res = await materializeImage(coverSpec, fileName, rootDir, token, dryRun, allowLocalPaths);
     dimMap[res.relPath] = { width: res.width, height: res.height };
+    if (target.image && target.image !== res.relPath) removedPaths.add(target.image);
     target.image = res.relPath;
     if (opObj.alt !== undefined) target.alt = sanitizeText(opObj.alt);
     if (opObj.span !== undefined) target.span = validateSpan(opObj.span, inferSpan(res.width, res.height));
@@ -420,6 +435,12 @@ async function applyOp(opObj, ctx) {
     const idx = items.findIndex((x) => x.id === opObj.id);
     if (idx === -1) throw new Error(`Case not found: ${opObj.id}`);
     const [removed] = items.splice(idx, 1);
+    if (removed.image) removedPaths.add(removed.image);
+    if (Array.isArray(removed.images)) {
+      for (const s of removed.images) {
+        if (s?.src) removedPaths.add(s.src);
+      }
+    }
     summary.push(`Deleted case ${removed.id}`);
     return;
   }
@@ -441,6 +462,7 @@ async function main() {
 
   const items = JSON.parse(fs.readFileSync(galleryPath, "utf-8"));
   const dimMap = loadDimensionsMap(dimsPath);
+  const removedPaths = new Set();
   const summary = [];
   const token = process.env.TELEGRAM_BOT_TOKEN || "";
 
@@ -451,11 +473,31 @@ async function main() {
       rootDir: args.root,
       token,
       dryRun: args.dryRun,
+      allowLocalPaths: args.allowLocalPaths,
+      removedPaths,
       summary,
     });
   }
 
   if (!args.dryRun) {
+    const stillUsed = new Set();
+    for (const item of items) {
+      if (item?.image) stillUsed.add(item.image);
+      if (Array.isArray(item?.images)) {
+        for (const s of item.images) {
+          if (s?.src) stillUsed.add(s.src);
+        }
+      }
+    }
+    const projectsRoot = path.resolve(args.root, "public", "projects");
+    for (const rel of removedPaths) {
+      if (stillUsed.has(rel) || !SAFE_PROJECT_SRC_RE.test(rel)) continue;
+      delete dimMap[rel];
+      const absFile = path.resolve(args.root, "public", rel.replace(/^\//, ""));
+      if (absFile.startsWith(projectsRoot + path.sep) && fs.existsSync(absFile)) {
+        fs.rmSync(absFile, { force: true });
+      }
+    }
     fs.writeFileSync(galleryPath, JSON.stringify(items, null, 2) + "\n", "utf-8");
     writeDimensionsMap(dimsPath, dimMap);
   }

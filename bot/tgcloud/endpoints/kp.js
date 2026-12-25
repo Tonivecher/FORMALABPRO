@@ -1,7 +1,7 @@
 import { api, db, EndpointError, InputFile } from 'sdk';
 import { desc, eq } from 'sdk/db';
 import { kpSessions } from '../schema.js';
-import { canManageKp, ensureUser } from '../lib/auth.js';
+import { canManageKp, ensureUser, isOwner } from '../lib/auth.js';
 import { dispatchWorkflow } from '../lib/github.js';
 import { nowSec, utf8ToBytes } from '../lib/html.js';
 import {
@@ -11,6 +11,19 @@ import {
   recalculateKp,
 } from '../lib/kpCalc.js';
 import { fitDraftToTargetTotal } from '../lib/quickKp.js';
+
+async function loadOwnedSession(id, tgUser, role) {
+  const numId = Number(id);
+  if (!Number.isFinite(numId) || numId <= 0) {
+    throw new EndpointError('Некорректный ID КП', { code: 'VALIDATION_ERROR' });
+  }
+  const row = await db.select().from(kpSessions).where(eq(kpSessions.id, numId)).get();
+  if (!row) throw new EndpointError('КП не найдено', { code: 'NOT_FOUND' });
+  if (Number(row.ownerTgId) !== Number(tgUser.id) && !isOwner(role)) {
+    throw new EndpointError('Нет доступа к этому КП', { code: 'FORBIDDEN' });
+  }
+  return row;
+}
 
 export default async function (input, ctx) {
   const tgUser = ctx?.initData?.user;
@@ -44,9 +57,7 @@ export default async function (input, ctx) {
   }
 
   if (action === 'get') {
-    const id = Number(input?.id);
-    const row = await db.select().from(kpSessions).where(eq(kpSessions.id, id)).get();
-    if (!row) throw new EndpointError('КП не найдено', { code: 'NOT_FOUND' });
+    const row = await loadOwnedSession(input?.id, tgUser, user.role);
     const draft = row.data?.draft || createEmptyKpDraft(row.kpNumber, row.segment);
     return { id: row.id, status: row.status, draft, computed: recalculateKp(draft, presets) };
   }
@@ -119,9 +130,7 @@ export default async function (input, ctx) {
   }
 
   if (action === 'duplicate') {
-    const id = Number(input?.id);
-    const row = await db.select().from(kpSessions).where(eq(kpSessions.id, id)).get();
-    if (!row) throw new EndpointError('КП не найдено', { code: 'NOT_FOUND' });
+    const row = await loadOwnedSession(input?.id, tgUser, user.role);
     const y = new Date().getFullYear();
     const num = `FL-${y}/${String(Math.floor(100 + Math.random() * 899))}`;
     const srcDraft = row.data?.draft || createEmptyKpDraft(num, row.segment);
@@ -150,10 +159,9 @@ export default async function (input, ctx) {
   }
 
   if (action === 'delete') {
-    const id = Number(input?.id);
-    if (!id) throw new EndpointError('Missing id', { code: 'VALIDATION_ERROR' });
-    await db.delete(kpSessions).where(eq(kpSessions.id, id)).run();
-    return { ok: true, deleted: id };
+    const row = await loadOwnedSession(input?.id, tgUser, user.role);
+    await db.delete(kpSessions).where(eq(kpSessions.id, row.id)).run();
+    return { ok: true, deleted: row.id };
   }
 
   if (action === 'estimate_item') {
@@ -161,10 +169,9 @@ export default async function (input, ctx) {
   }
 
   if (action === 'fit_target') {
-    const id = Number(input?.id);
+    const row = await loadOwnedSession(input?.id, tgUser, user.role);
+    const id = row.id;
     const targetTotal = Number(input?.targetTotal || 0);
-    const row = await db.select().from(kpSessions).where(eq(kpSessions.id, id)).get();
-    if (!row) throw new EndpointError('КП не найдено', { code: 'NOT_FOUND' });
     const baseDraft = input?.draft || row.data?.draft;
     if (!baseDraft || targetTotal < 10000) {
       throw new EndpointError('Укажите целевую сумму от 10 000 ₽', { code: 'VALIDATION_ERROR' });
@@ -185,9 +192,10 @@ export default async function (input, ctx) {
   }
 
   if (action === 'save') {
-    const id = Number(input?.id);
+    const row = await loadOwnedSession(input?.id, tgUser, user.role);
+    const id = row.id;
     const draft = input?.draft;
-    if (!id || !draft) throw new EndpointError('Invalid draft payload', { code: 'VALIDATION_ERROR' });
+    if (!draft) throw new EndpointError('Invalid draft payload', { code: 'VALIDATION_ERROR' });
     const computed = recalculateKp(draft, presets);
     const title = draft.client?.object_name || draft.client?.name || draft.kp_number;
     await db
@@ -205,9 +213,8 @@ export default async function (input, ctx) {
   }
 
   if (action === 'build' || action === 'send_json') {
-    const id = Number(input?.id);
-    const row = await db.select().from(kpSessions).where(eq(kpSessions.id, id)).get();
-    if (!row) throw new EndpointError('КП не найдено', { code: 'NOT_FOUND' });
+    const row = await loadOwnedSession(input?.id, tgUser, user.role);
+    const id = row.id;
     const draft = input?.draft || row.data?.draft;
     const computed = recalculateKp(draft, presets);
 

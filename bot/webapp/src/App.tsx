@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Calculator, ExternalLink, Images, Settings, SlidersHorizontal } from 'lucide-react';
 import { GalleryTab } from './components/GalleryTab';
 import { KpTab } from './components/KpTab';
@@ -9,37 +9,8 @@ import type { BootstrapResponse } from './types';
 
 type Tab = 'kp' | 'gallery' | 'prices' | 'settings';
 
-export function App() {
-  const [boot, setBoot] = useState<BootstrapResponse | null>(null);
-  const [error, setError] = useState('');
-  const [tab, setTab] = useState<Tab>('kp');
-  const [pendingOps, setPendingOps] = useState(0);
-  const [toast, setToast] = useState('');
-  const [briefName, setBriefName] = useState('');
-  const [briefContact, setBriefContact] = useState('');
-  const [briefText, setBriefText] = useState('');
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(''), 3200);
-  };
-
-  useEffect(() => {
-    initTelegramWebApp();
-    if (!isInsideTelegram()) {
-      setError('preview');
-      return;
-    }
-    callEndpoint<BootstrapResponse>('bootstrap', {})
-      .then((res) => {
-        setBoot(res);
-        setPendingOps(res.counts?.pendingOps || 0);
-        if (!res.permissions?.kp && res.permissions?.gallery) setTab('gallery');
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Ошибка подключения к серверу FORMALAB'));
-  }, []);
-
-  const BrandHeader = () => (
+function BrandHeader({ authorized }: { authorized: boolean }) {
+  return (
     <header className="sticky top-0 z-30 flex items-center justify-between border-b border-paper/10 bg-ink/85 px-4 py-3 backdrop-blur-xl">
       <div className="flex items-center gap-2.5">
         <svg viewBox="0 0 256 256" fill="none" className="h-8 w-8 rounded-xl border border-brass/30 bg-surface p-1.5 shadow-inner">
@@ -50,7 +21,7 @@ export function App() {
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.14em] text-paper">
             FORMALAB PRO
-            {boot?.authorized ? (
+            {authorized ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-medium tracking-normal text-emerald-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 AI
@@ -70,11 +41,57 @@ export function App() {
       </button>
     </header>
   );
+}
+
+export function App() {
+  const [boot, setBoot] = useState<BootstrapResponse | null>(null);
+  const [error, setError] = useState('');
+  const [tab, setTab] = useState<Tab>('kp');
+  const [pendingOps, setPendingOps] = useState(0);
+  const [toast, setToast] = useState('');
+  const [briefName, setBriefName] = useState('');
+  const [briefContact, setBriefContact] = useState('');
+  const [briefText, setBriefText] = useState('');
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast('');
+      toastTimerRef.current = null;
+    }, 3200);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    initTelegramWebApp();
+    if (!isInsideTelegram()) {
+      setError('preview');
+      return;
+    }
+    callEndpoint<BootstrapResponse>('bootstrap', {})
+      .then((res) => {
+        setBoot(res);
+        setPendingOps(res.counts?.pendingOps || 0);
+        if (!res.permissions?.kp && res.permissions?.gallery) setTab('gallery');
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Ошибка подключения к серверу FORMALAB'));
+  }, []);
 
   if (error === 'preview') {
     return (
       <div className="min-h-screen text-paper">
-        <BrandHeader />
+        <BrandHeader authorized={false} />
         <main className="mx-auto max-w-md space-y-4 p-5">
           <div className="studio-card space-y-3 p-5">
             <h1 className="font-editorial text-3xl text-paper">FORMALAB Studio</h1>
@@ -97,7 +114,7 @@ export function App() {
   if (error) {
     return (
       <div className="min-h-screen text-paper">
-        <BrandHeader />
+        <BrandHeader authorized={false} />
         <main className="p-5">
           <div className="studio-card border-alert/40 p-4 text-sm text-alert">{error}</div>
         </main>
@@ -108,7 +125,7 @@ export function App() {
   if (!boot) {
     return (
       <div className="min-h-screen text-paper">
-        <BrandHeader />
+        <BrandHeader authorized={false} />
         <main className="mx-auto max-w-2xl space-y-3 p-4">
           <div className="h-10 w-44 animate-pulse rounded-xl bg-graphite" />
           <div className="grid grid-cols-2 gap-3">
@@ -140,7 +157,7 @@ export function App() {
 
     return (
       <div className="min-h-screen text-paper">
-        <BrandHeader />
+        <BrandHeader authorized={false} />
         <main className="mx-auto max-w-md space-y-4 p-4">
           <div className="studio-card space-y-2 p-5">
             <h1 className="font-editorial text-2xl text-paper">Архитектурная столярная мастерская</h1>
@@ -174,7 +191,7 @@ export function App() {
 
   return (
     <div className="min-h-screen text-paper">
-      <BrandHeader />
+      <BrandHeader authorized={Boolean(boot.authorized)} />
       <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
         {tab === 'kp' && boot.permissions?.kp && boot.catalogs ? (
           <KpTab

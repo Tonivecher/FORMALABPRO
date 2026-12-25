@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { faqItems } from "../../data/siteContent";
 import { EditorialHeading } from "../EditorialHeading";
@@ -7,6 +7,7 @@ import { SectionReveal } from "../SectionReveal";
 
 export function FaqSection() {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const shouldReduceMotion = useReducedMotion();
 
   const toggleIndex = (index: number) => {
     setActiveIndex(activeIndex === index ? null : index);
@@ -82,10 +83,10 @@ export function FaqSection() {
                       id={`faq-answer-${index}`}
                       role="region"
                       aria-labelledby={`faq-btn-${index}`}
-                      initial={{ height: 0, opacity: 0 }}
+                      initial={shouldReduceMotion ? { opacity: 1 } : { height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                      exit={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                      transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
                       className="overflow-hidden"
                     >
                       <p className="max-w-[62ch] pb-4 pt-1 text-sm leading-7 text-paper/70">

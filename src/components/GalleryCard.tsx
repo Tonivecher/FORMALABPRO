@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import {
   motion,
   useMotionValue,
@@ -45,6 +45,14 @@ export function GalleryCard({ item, index, onOpen }: GalleryCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const glareRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number>(0);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
 
   const shouldReduceMotion = useReducedMotion();
   const isFinePointer = useMediaQuery("(hover: hover) and (pointer: fine)");

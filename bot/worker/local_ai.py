@@ -309,13 +309,17 @@ def extract_ral_codes(text: str) -> list[str]:
     return found
 
 
-def generate_gallery_copy_local(payload: dict[str, Any], bot_token: str) -> dict[str, Any]:
+def generate_gallery_copy_local(
+    payload: dict[str, Any],
+    bot_token: str,
+    allow_local_paths: bool = False,
+) -> dict[str, Any]:
     notes = str(payload.get("notes") or "").strip()
     draft_title = str(payload.get("title") or "").strip()
     draft_cat = str(payload.get("category") or "").strip()
     draft_mat = str(payload.get("materials") or "").strip()
     cover_file_id = str(payload.get("cover_file_id") or "").strip()
-    local_image = str(payload.get("local_image_path") or "").strip()
+    local_image = str(payload.get("local_image_path") or "").strip() if allow_local_paths else ""
 
     with tempfile.TemporaryDirectory(prefix="flp-ai-gal-") as td:
         tmp = Path(td)
@@ -391,10 +395,14 @@ def generate_gallery_copy_local(payload: dict[str, Any], bot_token: str) -> dict
     }
 
 
-def parse_tz_local(payload: dict[str, Any], bot_token: str) -> dict[str, Any]:
+def parse_tz_local(
+    payload: dict[str, Any],
+    bot_token: str,
+    allow_local_paths: bool = False,
+) -> dict[str, Any]:
     inline_text = str(payload.get("text") or "").strip()
     file_id = str(payload.get("file_id") or "").strip()
-    local_file = str(payload.get("local_file_path") or "").strip()
+    local_file = str(payload.get("local_file_path") or "").strip() if allow_local_paths else ""
     filename = str(payload.get("filename") or "").strip()
     mime_type = str(payload.get("mime_type") or "").strip()
 
@@ -487,9 +495,13 @@ def parse_tz_local(payload: dict[str, Any], bot_token: str) -> dict[str, Any]:
     }
 
 
-def transcribe_voice_local(payload: dict[str, Any], bot_token: str) -> dict[str, Any]:
+def transcribe_voice_local(
+    payload: dict[str, Any],
+    bot_token: str,
+    allow_local_paths: bool = False,
+) -> dict[str, Any]:
     file_id = str(payload.get("file_id") or "").strip()
-    local_audio = str(payload.get("local_audio_path") or "").strip()
+    local_audio = str(payload.get("local_audio_path") or "").strip() if allow_local_paths else ""
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg or not WHISPER_BIN.is_file() or not WHISPER_MODEL_PATH.is_file():
         raise RuntimeError("Local Whisper stack not installed on VPS")

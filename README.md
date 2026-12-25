@@ -31,9 +31,7 @@ flowchart LR
   D --> F["Prefilled email handoff"]
 ```
 
-The application is intentionally frontend-only. Content lives in typed data
-modules, shared behavior lives in hooks and utilities, and the sections render
-from a single visual system without backend dependencies.
+The public website itself runs as a static React 19 + TypeScript build (`dist/`), hosted behind nginx on the FORMALAB VPS alongside the standalone Telegram bot (`bot/vps-bot/`), Mini App (`bot/webapp/`), Python worker (`bot/worker/`), and KP document engine (`bot/kp-engine/`).
 
 ## Stack
 

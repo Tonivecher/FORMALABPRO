@@ -34,6 +34,9 @@ export function ContactSection() {
   const [values, setValues] = useState<ContactFormValues>(initialValues);
   const [errors, setErrors] = useState<ContactErrors>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const contactRef = useRef<HTMLInputElement>(null);
+  const scopeRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const projectTypeRef = useRef<HTMLSelectElement>(null);
   const drawingsRef = useRef<HTMLInputElement>(null);
@@ -112,6 +115,10 @@ export function ContactSection() {
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
+      if (nextErrors.name) nameRef.current?.focus();
+      else if (nextErrors.contact) contactRef.current?.focus();
+      else if (nextErrors.projectType) projectTypeRef.current?.focus();
+      else if (nextErrors.scope) scopeRef.current?.focus();
       return;
     }
 
@@ -224,11 +231,13 @@ export function ContactSection() {
                 </label>
                 <input
                   id="contact-name"
+                  ref={nameRef}
                   type="text"
                   name="name"
                   required
                   autoComplete="name"
                   aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? "contact-name-error" : undefined}
                   aria-errormessage={errors.name ? "contact-name-error" : undefined}
                   value={values.name}
                   onChange={handleChange("name")}
@@ -238,7 +247,7 @@ export function ContactSection() {
                   }`}
                 />
                 {errors.name ? (
-                  <p id="contact-name-error" className="field-error">
+                  <p id="contact-name-error" role="alert" className="field-error">
                     {errors.name}
                   </p>
                 ) : null}
@@ -253,11 +262,13 @@ export function ContactSection() {
                 </label>
                 <input
                   id="contact-contact"
+                  ref={contactRef}
                   type="text"
                   name="contact"
                   required
-                  autoComplete="email"
+                  autoComplete="on"
                   aria-invalid={Boolean(errors.contact)}
+                  aria-describedby={errors.contact ? "contact-contact-error" : undefined}
                   aria-errormessage={errors.contact ? "contact-contact-error" : undefined}
                   value={values.contact}
                   onChange={handleChange("contact")}
@@ -267,7 +278,7 @@ export function ContactSection() {
                   }`}
                 />
                 {errors.contact ? (
-                  <p id="contact-contact-error" className="field-error">
+                  <p id="contact-contact-error" role="alert" className="field-error">
                     {errors.contact}
                   </p>
                 ) : null}
@@ -286,6 +297,7 @@ export function ContactSection() {
                   name="projectType"
                   required
                   aria-invalid={Boolean(errors.projectType)}
+                  aria-describedby={errors.projectType ? "contact-project-type-error" : undefined}
                   aria-errormessage={errors.projectType ? "contact-project-type-error" : undefined}
                   value={values.projectType}
                   onChange={handleChange("projectType")}
@@ -301,7 +313,7 @@ export function ContactSection() {
                   <option value="other">Другое / Сложные столярные изделия</option>
                 </select>
                 {errors.projectType ? (
-                  <p id="contact-project-type-error" className="field-error">
+                  <p id="contact-project-type-error" role="alert" className="field-error">
                     {errors.projectType}
                   </p>
                 ) : null}
@@ -355,10 +367,12 @@ export function ContactSection() {
                 </label>
                 <input
                   id="contact-scope"
+                  ref={scopeRef}
                   type="text"
                   name="scope"
                   required
                   aria-invalid={Boolean(errors.scope)}
+                  aria-describedby={errors.scope ? "contact-scope-error" : undefined}
                   aria-errormessage={errors.scope ? "contact-scope-error" : undefined}
                   value={values.scope}
                   onChange={handleChange("scope")}
@@ -368,7 +382,7 @@ export function ContactSection() {
                   }`}
                 />
                 {errors.scope ? (
-                  <p id="contact-scope-error" className="field-error">
+                  <p id="contact-scope-error" role="alert" className="field-error">
                     {errors.scope}
                   </p>
                 ) : null}
@@ -470,13 +484,13 @@ export function ContactSection() {
                 </a>
               ))}
             </div>
-            <p className="text-paper/42 md:text-right">
+            <p className="text-paper/62 md:text-right">
               Дизайн и разработка:{" "}
               <a
                 href={developerCredit.telegramHref}
                 target="_blank"
                 rel="noreferrer"
-                className="text-paper/65 transition-colors duration-300 hover:text-brass-bright"
+                className="text-paper/78 transition-colors duration-300 hover:text-brass-bright"
               >
                 {developerCredit.name}
               </a>

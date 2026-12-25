@@ -9,7 +9,11 @@ mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
 export const sqlite = new DatabaseSync(DB_PATH);
 sqlite.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
-sqlite.exec('CREATE TABLE IF NOT EXISTS "__kv" ("key" TEXT PRIMARY KEY, "val" TEXT NOT NULL)');
+sqlite.exec('CREATE TABLE IF NOT EXISTS "__kv" ("key" TEXT PRIMARY KEY, "val" TEXT NOT NULL, "expires_at" INTEGER)');
+const kvCols = sqlite.prepare('PRAGMA table_info("__kv")').all();
+if (!kvCols.some((c) => c.name === 'expires_at')) {
+  sqlite.exec('ALTER TABLE "__kv" ADD COLUMN "expires_at" INTEGER');
+}
 
 export const db = createDb(sqlite);
 
@@ -32,8 +36,13 @@ export class InputFile {
 
 export const kv = {
   async get(key) {
-    const row = sqlite.prepare('SELECT "val" FROM "__kv" WHERE "key" = ?').get(String(key));
+    const k = String(key);
+    const row = sqlite.prepare('SELECT "val", "expires_at" FROM "__kv" WHERE "key" = ?').get(k);
     if (!row) return undefined;
+    if (row.expires_at != null && Number(row.expires_at) <= Math.floor(Date.now() / 1000)) {
+      sqlite.prepare('DELETE FROM "__kv" WHERE "key" = ?').run(k);
+      return undefined;
+    }
     try { return JSON.parse(row.val); } catch { return row.val; }
   },
   async getMany(keys) {
@@ -43,9 +52,14 @@ export const kv = {
     }
     return out;
   },
-  async set(key, value) {
-    sqlite.prepare('INSERT INTO "__kv" ("key", "val") VALUES (?, ?) ON CONFLICT("key") DO UPDATE SET "val" = excluded."val"')
-      .run(String(key), JSON.stringify(value));
+  async set(key, value, opts = {}) {
+    const ttl = Number(opts?.ttl || 0);
+    const expiresAt = Number.isFinite(ttl) && ttl > 0
+      ? Math.floor(Date.now() / 1000) + Math.floor(ttl)
+      : null;
+    sqlite
+      .prepare('INSERT INTO "__kv" ("key", "val", "expires_at") VALUES (?, ?, ?) ON CONFLICT("key") DO UPDATE SET "val" = excluded."val", "expires_at" = excluded."expires_at"')
+      .run(String(key), JSON.stringify(value), expiresAt);
   },
   async delete(key) {
     sqlite.prepare('DELETE FROM "__kv" WHERE "key" = ?').run(String(key));
@@ -117,6 +131,9 @@ async function callTelegramApi(method, params = {}) {
   const url = `https://api.telegram.org/bot${token}/${method}`;
   const hasFile = Object.values(params).some((v) => v instanceof InputFile);
 
+  const timeoutMs = method === 'getUpdates'
+    ? Math.max(35_000, (Number(params?.timeout || 25) + 15) * 1000)
+    : 30_000;
   let res;
   if (hasFile) {
     const form = new FormData();
@@ -130,12 +147,13 @@ async function callTelegramApi(method, params = {}) {
         form.append(k, String(v));
       }
     }
-    res = await globalThis.fetch(url, { method: 'POST', body: form });
+    res = await globalThis.fetch(url, { method: 'POST', body: form, signal: AbortSignal.timeout(timeoutMs) });
   } else {
     res = await globalThis.fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   }
 
@@ -155,7 +173,9 @@ export const api = new Proxy(
       const meta = await callTelegramApi('getFile', { file_id: String(fileId) });
       if (!meta?.file_path) throw new Error('Telegram getFile returned no file_path');
       const token = getBotToken();
-      const resp = await globalThis.fetch(`https://api.telegram.org/file/bot${token}/${meta.file_path}`);
+      const resp = await globalThis.fetch(`https://api.telegram.org/file/bot${token}/${meta.file_path}`, {
+        signal: AbortSignal.timeout(45_000),
+      });
       if (!resp.ok) throw new Error(`Telegram file download HTTP ${resp.status}`);
       return new Uint8Array(await resp.arrayBuffer());
     },

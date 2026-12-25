@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Рабочие правила репозитория FORMALAB PRO (`https://formalabpro.tech/`). Приложение статическое, без бэкенда, контент хранится в типизированных модулях TypeScript.
+Рабочие правила репозитория FORMALAB PRO (`https://formalabpro.tech/`). Публичный сайт статический, контент хранится в типизированных модулях TypeScript; рядом в `bot/` размещены Telegram-бот, Mini App (`bot/webapp/`), Python-воркер (`bot/worker/`) и движок КП (`bot/kp-engine/`).
 
 ## Стек
 
@@ -8,12 +8,14 @@
 - Tailwind CSS 3.4 + PostCSS
 - Framer Motion (анимации появления и модальных окон)
 - `lenis` (плавный скролл на десктопе с автоотключением на touch и `prefers-reduced-motion`)
-- Локальные шрифты в формате `.woff2` (`PP Editorial Old` + кириллический компаньон, `Roundex`, `Lay Grotesk` + `Manrope Variable`)
+- Локальные шрифты в формате `.woff2` (`PP Editorial Old` + кириллический компаньон, `Manrope`)
 - Кастомный геометрический векторный логотип-шрифт `FORMALAB PRO` с углами запила 45° (`FormalabWordmark`)
+- Бот и автоматизация (`bot/`): Node.js 22 (`bot/vps-bot/` + `bot/tgcloud/`), SQLite, Python-воркер (`bot/worker/`), генератор КП (`bot/kp-engine/`) и React Mini App (`bot/webapp/`)
 
 ## Структура проекта
 
-- `index.html`, `scripts/generate-pages.mjs`: главная страница и генератор профильных посадочных страниц услуг + `/privacy/`, SEO-метатеги, Open Graph, канонические JSON-LD (`WebSite`, `Organization`, `LocalBusiness`, `Service`, `BreadcrumbList`, `FAQPage`) и пререндеренная семантическая разметка.
+- `index.html`, `scripts/generate-pages.mjs`: главная страница и генератор профильных посадочных страниц услуг + `/privacy/`, SEO-метатеги, Open Graph, канонические JSON-LD (`WebSite`, `Organization`, `LocalBusiness`, `Service`, `BreadcrumbList`, `FAQPage`) и синхронизация пререндера `#gallery`.
+- Каталоги `mebel-po-chertezham/`, `stenovye-paneli-shpon/`, `vstroennye-shkafy-garderobnye/`, `mebel-dlya-restoranov-horeca/`, `torgovoe-oborudovanie-resepshn/`, `privacy/`: сгенерированные multi-page входы для Vite (обновляются командой `npm run generate:pages`).
 - `src/App.tsx`, `src/components/V1Page.tsx`, `src/components/LandingPageView.tsx`: корневой каркас главной и внутренних страниц.
 - `src/components/`: общие компоненты (`SiteHeader`, `FormalabWordmark`, `HeroSection`, `EditorialHeading`, `LinkLadder`, `AtollScrambleText`, `AtollLiquidMedia`, `GallerySection`, `GalleryCard`, `GalleryModal`, `EngineeringSection`, `ContactSection`, `ContactActions`, `MagneticButton`, `SpotlightCard`, `AnimatedBackground`, `SmoothScrollProvider`).
 - `src/components/sections/`: контентные секции (`AudienceSection`, `CapabilitiesSection`, `MaterialsSection`, `ProcessSection`, `TrustSection`, `SeoTextSection`, `FaqSection`).
@@ -30,7 +32,8 @@
 
 ## Деплой
 
-- Продакшен `https://formalabpro.tech/` деплоится автоматически через Timeweb Cloud Apps (Caddy, статическая сборка `dist/`) из ветки `main`.
+- Продакшен `https://formalabpro.tech/` и API/Studio `https://api.formalabpro.tech/` работают на VPS `formalab-vps` (`201.51.2.183`, Ubuntu + nginx 1.28, статика в `/var/www/formalabpro.tech` и `/var/www/formalab-studio`, исходники в `/opt/formalab-site`).
+- Демоны: `formalab-bot.service` (`127.0.0.1:8788`, polling) и `formalab-worker.service` (`127.0.0.1:8787`).
 - Перед пушем в `main` обязательно проверять `git status` и `git diff`: `raw-materials/`, локальные артефакты и секреты не должны попадать в коммит.
 
 ## Команды проверки

@@ -101,6 +101,10 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
         (element) =>
           !element.hasAttribute("disabled") && element.offsetParent !== null,
       );
+      const toggleBtn = menuButtonRef.current;
+      if (toggleBtn && toggleBtn.offsetParent !== null && !focusableElements.includes(toggleBtn)) {
+        focusableElements.unshift(toggleBtn);
+      }
 
       if (focusableElements.length === 0) {
         event.preventDefault();
@@ -126,7 +130,9 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-header transition-[padding,background-color] duration-500 ease-power4-out ${
+        className={`fixed inset-x-0 top-0 transition-[padding,background-color] duration-500 ease-power4-out ${
+          isMobileMenuOpen ? "z-[70]" : "z-header"
+        } ${
           isScrolled && !isMobileMenuOpen ? "py-2 md:py-2.5" : "py-3.5 md:py-4"
         }`}
       >
