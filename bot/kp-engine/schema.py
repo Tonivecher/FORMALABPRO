@@ -10,8 +10,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 STUDIO_DEFAULT: dict[str, Any] = {
     "name": "FORMALAB PRO",
-    "director": "Нижегородев Павел Вячеславович",
-    "directorShort": "Павел Нижегородев",
+    "director": "Нижегородцев Павел Вячеславович",
+    "directorShort": "Павел Нижегородцев",
     "city": "Москва",
     "streetShort": "ул. Златоустовская, 15А",
     "address": "г. Москва, ул. Златоустовская, 15А",
@@ -169,6 +169,9 @@ def slug_filename(raw: str, fallback: str = "Объект") -> str:
 def normalize_kp_data(raw: dict[str, Any]) -> dict[str, Any]:
     """Normalize raw JSON and recompute every derived figure deterministically."""
     studio = {**STUDIO_DEFAULT, **(raw.get("studio") or {})}
+    for k in ("director", "directorShort"):
+        if isinstance(studio.get(k), str):
+            studio[k] = studio[k].replace("Нижегородев", "Нижегородцев")
     vat_rate = 20 if int(raw.get("vat_rate") or 22) == 20 else 22
     tax_mode = raw.get("tax_mode") if raw.get("tax_mode") in ("usn", "vat22", "vat20", "both") else "both"
     vat_factor = 1.0 + vat_rate / 100.0

@@ -7,8 +7,8 @@ export const DEFAULT_GITHUB_REPO = "Tonivecher/FORMALABPRO";
 
 export const STUDIO = {
   name: "FORMALAB PRO",
-  director: "Нижегородев Павел Вячеславович",
-  directorShort: "Павел Нижегородев",
+  director: "Нижегородцев Павел Вячеславович",
+  directorShort: "Павел Нижегородцев",
   city: "Москва",
   streetShort: "ул. Златоустовская, 15А",
   address: "г. Москва, ул. Златоустовская, 15А",
