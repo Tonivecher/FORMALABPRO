@@ -19,14 +19,20 @@ function transpileAndLoad(relPath, transform = (src) => src) {
   return import(`data:text/javascript;base64,${Buffer.from(transpiled).toString("base64")}`);
 }
 
+const rawGalleryJson = fs.readFileSync(path.join(rootDir, "src/data/gallery.json"), "utf-8");
 const { landingPages } = await transpileAndLoad("src/data/landingPages.ts");
 const { galleryItems, studioContacts, studioName } = await transpileAndLoad(
   "src/data/siteContent.ts",
   (src) =>
-    src.replace(
-      'import { withBase } from "../lib/utils";',
-      "const withBase = (p: string) => p;",
-    ),
+    src
+      .replace(
+        'import { withBase } from "../lib/utils";',
+        "const withBase = (p: string) => p;",
+      )
+      .replace(
+        'import rawGalleryItems from "./gallery.json";',
+        `const rawGalleryItems = ${rawGalleryJson};`,
+      ),
 );
 
 const SITE_URL = studioContacts.siteUrl;
@@ -277,49 +283,59 @@ ${buildJsonLd(page)}
 }
 
 function buildSitemap() {
+  const baseHomeImages = [
+    {
+      loc: `${SITE_URL}/projects/enhanced_IMG-20210304-WA0004.webp`,
+      title: `${studioName}: столярная мастерская и мебель на заказ в Москве`,
+    },
+    {
+      loc: `${SITE_URL}/projects/specialty-coffee-light-bar.webp`,
+      title: `Световой кофейный бар-капсула и витрина Optiwhite на заказ | ${studioName}`,
+    },
+    {
+      loc: `${SITE_URL}/projects/minimalist-glass-kitchen.webp`,
+      title: "Минималистичная кухня на заказ с витринами",
+    },
+    {
+      loc: `${SITE_URL}/projects/restaurant-soft-booths.webp`,
+      title: "Диваны и мебель для ресторанов HoReCa на заказ",
+    },
+    {
+      loc: `${SITE_URL}/projects/cheese-retail-corner.webp`,
+      title: "Торговый остров и витрины на заказ",
+    },
+    {
+      loc: `${SITE_URL}/projects/wine-cellar-brass-bar.webp`,
+      title: "Винная комната и латунный бар",
+    },
+    {
+      loc: `${SITE_URL}/projects/sartorial-restaurant-showcase.webp`,
+      title: "Десятиметровая встроенная витрина ресторана",
+    },
+    {
+      loc: `${SITE_URL}/images/materials/premium-wood-masterpiece.webp`,
+      title: "Шпон и массив для стеновых панелей на заказ",
+    },
+    {
+      loc: `${SITE_URL}/og-image.png`,
+      title: `${studioName}: мебель по чертежам архитекторов`,
+    },
+  ];
+  const seenHomeLocs = new Set(baseHomeImages.map((img) => img.loc));
+  for (const item of galleryItems) {
+    const loc = `${SITE_URL}${item.image}`;
+    if (!seenHomeLocs.has(loc)) {
+      seenHomeLocs.add(loc);
+      baseHomeImages.push({ loc, title: `${item.title} | ${studioName}` });
+    }
+  }
+
   const urls = [
     {
       loc: `${SITE_URL}/`,
       priority: "1.0",
       changefreq: "weekly",
-      images: [
-        {
-          loc: `${SITE_URL}/projects/enhanced_IMG-20210304-WA0004.webp`,
-          title: `${studioName}: столярная мастерская и мебель на заказ в Москве`,
-        },
-        {
-          loc: `${SITE_URL}/projects/specialty-coffee-light-bar.webp`,
-          title: `Световой кофейный бар-капсула и витрина Optiwhite на заказ | ${studioName}`,
-        },
-        {
-          loc: `${SITE_URL}/projects/minimalist-glass-kitchen.webp`,
-          title: "Минималистичная кухня на заказ с витринами",
-        },
-        {
-          loc: `${SITE_URL}/projects/restaurant-soft-booths.webp`,
-          title: "Диваны и мебель для ресторанов HoReCa на заказ",
-        },
-        {
-          loc: `${SITE_URL}/projects/cheese-retail-corner.webp`,
-          title: "Торговый остров и витрины на заказ",
-        },
-        {
-          loc: `${SITE_URL}/projects/wine-cellar-brass-bar.webp`,
-          title: "Винная комната и латунный бар",
-        },
-        {
-          loc: `${SITE_URL}/projects/sartorial-restaurant-showcase.webp`,
-          title: "Десятиметровая встроенная витрина ресторана",
-        },
-        {
-          loc: `${SITE_URL}/images/materials/premium-wood-masterpiece.webp`,
-          title: "Шпон и массив для стеновых панелей на заказ",
-        },
-        {
-          loc: `${SITE_URL}/og-image.png`,
-          title: `${studioName}: мебель по чертежам архитекторов`,
-        },
-      ],
+      images: baseHomeImages,
     },
     ...landingPages.map((p) => {
       const seenLocs = new Set();

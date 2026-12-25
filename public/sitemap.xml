@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://formalabpro.tech/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -42,10 +42,54 @@
       <image:loc>https://formalabpro.tech/og-image.png</image:loc>
       <image:title>FORMALAB PRO: мебель по чертежам архитекторов</image:title>
     </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/restaurant-summer-terrace.webp</image:loc>
+      <image:title>Летняя веранда в центре | FORMALAB PRO</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/floating-zen-console.webp</image:loc>
+      <image:title>Парящая консоль из массива | FORMALAB PRO</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/triangular-marquetry-cart.webp</image:loc>
+      <image:title>Мобильный столик с маркетри | FORMALAB PRO</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/dynamic-island-kitchen.webp</image:loc>
+      <image:title>Кухня с наклонным островом | FORMALAB PRO</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/burl-wood-dining-zone.webp</image:loc>
+      <image:title>Обеденный стол из капа | FORMALAB PRO</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/industrial-loft-kitchenette.webp</image:loc>
+      <image:title>Лофт-буфет из дерева и металла | FORMALAB PRO</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/P_20190127_212042.webp</image:loc>
+      <image:title>Графитовая спальня со светом | FORMALAB PRO</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/gen1.webp</image:loc>
+      <image:title>Серия booth-модулей посадки | FORMALAB PRO</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/gen3.webp</image:loc>
+      <image:title>Торговый остров с витринами | FORMALAB PRO</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/IMG_20171208_010952.webp</image:loc>
+      <image:title>Витринная стена и барная зона | FORMALAB PRO</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://formalabpro.tech/projects/IMG-20210304-WA0006.webp</image:loc>
+      <image:title>Интерьерный ансамбль ресторана | FORMALAB PRO</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://formalabpro.tech/mebel-po-chertezham/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -71,7 +115,7 @@
   </url>
   <url>
     <loc>https://formalabpro.tech/stenovye-paneli-shpon/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -97,7 +141,7 @@
   </url>
   <url>
     <loc>https://formalabpro.tech/vstroennye-shkafy-garderobnye/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -119,7 +163,7 @@
   </url>
   <url>
     <loc>https://formalabpro.tech/mebel-dlya-restoranov-horeca/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -141,7 +185,7 @@
   </url>
   <url>
     <loc>https://formalabpro.tech/torgovoe-oborudovanie-resepshn/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -163,7 +207,7 @@
   </url>
   <url>
     <loc>https://formalabpro.tech/privacy/</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

@@ -38,3 +38,14 @@ docs/*email*
 *.njsproj
 *.sln
 *.sw?
+
+# Telegram Serverless bot & KP engine
+bot/.tgcloud/
+bot/**/.env*
+bot/kp-engine/output/
+bot/webapp/dist/
+bot/node_modules/
+bot/webapp/node_modules/
+bot/kp-engine/**/__pycache__/
+__pycache__/
+*.pyc

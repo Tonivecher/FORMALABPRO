@@ -1,0 +1,116 @@
+name: Gallery Publish (FORMALAB PRO)
+
+on:
+  repository_dispatch:
+    types: [gallery_publish]
+  workflow_dispatch:
+    inputs:
+      payload_json:
+        description: 'JSON payload for scripts/gallery-update.mjs'
+        required: true
+        type: string
+      notify_chat_id:
+        description: 'Telegram chat_id for status notification'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gallery-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install cwebp and Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq webp
+          python3 -m pip install -q Pillow
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Write dispatch payload
+        env:
+          EVENT_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+          INPUT_PAYLOAD: ${{ github.event.inputs.payload_json }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          raw = os.environ.get("INPUT_PAYLOAD") or os.environ.get("EVENT_PAYLOAD") or "{}"
+          data = json.loads(raw)
+          pathlib.Path("/tmp/gallery_payload.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+          PY
+
+      - name: Apply gallery update
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: node scripts/gallery-update.mjs --payload /tmp/gallery_payload.json
+
+      - name: Lint, typecheck, and build site
+        run: npm run lint && npx tsc --noEmit && npm run build
+
+      - name: Commit and push to main
+        id: commit_step
+        env:
+          COMMIT_MSG: ${{ github.event.client_payload.commit_message || 'chore(gallery): update portfolio via @formalabbot' }}
+        run: |
+          git config user.name "formalab-bot"
+          git config user.email "bot@formalabpro.tech"
+          git add src/data/gallery.json src/lib/imageDimensions.ts public/projects public/sitemap.xml public/404.html mebel-po-chertezham stenovye-paneli-shpon vstroennye-shkafy-garderobnye mebel-dlya-restoranov-horeca torgovoe-oborudovanie-resepshn privacy
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "$COMMIT_MSG"
+            git push origin main
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Notify owner in Telegram
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ github.event.client_payload.notify_chat_id || github.event.inputs.notify_chat_id }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          chat_id = os.environ.get("CHAT_ID", "").strip()
+          if not token or not chat_id:
+              raise SystemExit(0)
+          status = os.environ.get("JOB_STATUS", "unknown")
+          if status == "success":
+              text = "Галерея formalabpro.tech обновлена и отправлена в main (автодеплой Timeweb запущен): https://formalabpro.tech/#gallery"
+          else:
+              text = f"Ошибка публикации галереи (статус: {status}). Проверьте журнал GitHub Actions."
+          body = json.dumps({"chat_id": chat_id, "text": text}).encode("utf-8")
+          req = urllib.request.Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=body,
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          urllib.request.urlopen(req, timeout=20).read()
+          PY

@@ -1,0 +1,136 @@
+import { api, db, EndpointError, InputFile } from 'sdk';
+import { desc, eq } from 'sdk/db';
+import { kpSessions } from '../schema.js';
+import { canManageKp, ensureUser } from '../lib/auth.js';
+import { dispatchWorkflow } from '../lib/github.js';
+import { nowSec, utf8ToBytes } from '../lib/html.js';
+import {
+  createEmptyKpDraft,
+  estimateItemFromPresets,
+  listPricePresets,
+  recalculateKp,
+} from '../lib/kpCalc.js';
+
+export default async function (input, ctx) {
+  const tgUser = ctx?.initData?.user;
+  if (!tgUser?.id) throw new EndpointError('Unauthorized', { code: 'UNAUTHORIZED' });
+  const user = await ensureUser(tgUser);
+  if (!canManageKp(user.role)) throw new EndpointError('Forbidden', { code: 'FORBIDDEN' });
+
+  const action = String(input?.action || 'list');
+  const presets = await listPricePresets();
+
+  if (action === 'list') {
+    const rows = await db
+      .select()
+      .from(kpSessions)
+      .where(eq(kpSessions.ownerTgId, Number(tgUser.id)))
+      .orderBy(desc(kpSessions.updatedAt))
+      .limit(20)
+      .all();
+    return {
+      sessions: rows.map((r) => ({
+        id: r.id,
+        kpNumber: r.kpNumber,
+        title: r.title,
+        segment: r.segment,
+        status: r.status,
+        currentStep: r.currentStep,
+        updatedAt: r.updatedAt,
+        totals: r.data?.computed?.totals || null,
+      })),
+    };
+  }
+
+  if (action === 'get') {
+    const id = Number(input?.id);
+    const row = await db.select().from(kpSessions).where(eq(kpSessions.id, id)).get();
+    if (!row) throw new EndpointError('КП не найдено', { code: 'NOT_FOUND' });
+    const draft = row.data?.draft || createEmptyKpDraft(row.kpNumber, row.segment);
+    return { id: row.id, status: row.status, draft, computed: recalculateKp(draft, presets) };
+  }
+
+  if (action === 'create') {
+    const y = new Date().getFullYear();
+    const num = `FL-${y}/${String(Math.floor(100 + Math.random() * 899))}`;
+    const draft = createEmptyKpDraft(num, input?.segment || 'private');
+    const computed = recalculateKp(draft, presets);
+    const ts = nowSec();
+    const inserted = await db
+      .insert(kpSessions)
+      .values({
+        kpNumber: num,
+        ownerTgId: Number(tgUser.id),
+        status: 'draft',
+        currentStep: 1,
+        title: num,
+        segment: draft.segment,
+        data: { draft, computed },
+        createdAt: ts,
+        updatedAt: ts,
+      })
+      .returning({ id: kpSessions.id });
+    return { id: inserted?.[0]?.id || 0, status: 'draft', draft, computed };
+  }
+
+  if (action === 'estimate_item') {
+    return estimateItemFromPresets(input?.item || {}, presets);
+  }
+
+  if (action === 'save') {
+    const id = Number(input?.id);
+    const draft = input?.draft;
+    if (!id || !draft) throw new EndpointError('Invalid draft payload', { code: 'VALIDATION_ERROR' });
+    const computed = recalculateKp(draft, presets);
+    const title = draft.client?.object_name || draft.client?.name || draft.kp_number;
+    await db
+      .update(kpSessions)
+      .set({
+        title,
+        segment: draft.segment || 'private',
+        currentStep: Number(input?.currentStep) || 1,
+        data: { draft, computed },
+        updatedAt: nowSec(),
+      })
+      .where(eq(kpSessions.id, id))
+      .run();
+    return { ok: true, id, draft, computed };
+  }
+
+  if (action === 'build' || action === 'send_json') {
+    const id = Number(input?.id);
+    const row = await db.select().from(kpSessions).where(eq(kpSessions.id, id)).get();
+    if (!row) throw new EndpointError('КП не найдено', { code: 'NOT_FOUND' });
+    const draft = input?.draft || row.data?.draft;
+    const computed = recalculateKp(draft, presets);
+
+    if (action === 'send_json') {
+      const bytes = utf8ToBytes(JSON.stringify(computed, null, 2));
+      await api.sendDocument({
+        chat_id: tgUser.id,
+        document: new InputFile(bytes, `kp_data_${computed.kp_number.replace(/[^\w-]+/g, '_')}.json`, {
+          type: 'application/json',
+        }),
+        caption: `КП ${computed.kp_number} — JSON для локальной генерации PDF/XLSX/DOCX/TXT`,
+      });
+      return { ok: true, sent: true };
+    }
+
+    const res = await dispatchWorkflow('kp_generate', {
+      kp_data: computed,
+      notify_chat_id: tgUser.id,
+      requested_by: tgUser.id,
+    });
+    if (!res.ok) {
+      throw new EndpointError(res.error || 'Dispatch error', { code: res.code || 'DISPATCH_ERROR' });
+    }
+    await db
+      .update(kpSessions)
+      .set({ status: 'building', data: { draft, computed }, updatedAt: nowSec() })
+      .where(eq(kpSessions.id, id))
+      .run();
+    return { ok: true, dispatched: true };
+  }
+
+  throw new EndpointError('Unknown kp action', { code: 'INVALID_ACTION' });
+}

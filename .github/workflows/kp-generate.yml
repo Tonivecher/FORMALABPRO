@@ -1,0 +1,99 @@
+name: KP Package Generate (FORMALAB PRO)
+
+on:
+  repository_dispatch:
+    types: [kp_generate]
+  workflow_dispatch:
+    inputs:
+      kp_json:
+        description: 'Structured kp_data.json payload'
+        required: true
+        type: string
+      notify_chat_id:
+        description: 'Telegram chat_id to send package documents'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install LibreOffice Calc and Chromium
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libreoffice-calc chromium-browser || sudo apt-get install -y -qq libreoffice-calc chromium
+
+      - name: Install Python dependencies
+        run: python3 -m pip install -q -r bot/kp-engine/requirements.txt
+
+      - name: Write kp_data.json
+        env:
+          EVENT_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+          INPUT_JSON: ${{ github.event.inputs.kp_json }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          if os.environ.get("INPUT_JSON"):
+              data = json.loads(os.environ["INPUT_JSON"])
+          else:
+              payload = json.loads(os.environ.get("EVENT_PAYLOAD") or "{}")
+              data = payload.get("kp_data", payload)
+          pathlib.Path("/tmp/kp_input.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+          PY
+
+      - name: Build, validate, and send KP package
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ github.event.client_payload.notify_chat_id || github.event.inputs.notify_chat_id }}
+        run: |
+          EXTRA=""
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$CHAT_ID" ]; then
+            EXTRA="--send-telegram --chat-id $CHAT_ID"
+          fi
+          python3 bot/kp-engine/build_kp.py --input /tmp/kp_input.json --out-dir /tmp/kp_out --strict-validate $EXTRA
+
+      - name: Upload KP artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: formalab-kp-package
+          path: /tmp/kp_out/
+          retention-days: 7
+
+      - name: Notify failure in Telegram
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ github.event.client_payload.notify_chat_id || github.event.inputs.notify_chat_id }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          chat_id = os.environ.get("CHAT_ID", "").strip()
+          if not token or not chat_id:
+              raise SystemExit(0)
+          body = json.dumps({
+              "chat_id": chat_id,
+              "text": "Не удалось собрать пакет КП на GitHub Actions. Проверьте журнал выполнения."
+          }).encode("utf-8")
+          req = urllib.request.Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=body,
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          urllib.request.urlopen(req, timeout=20).read()
+          PY

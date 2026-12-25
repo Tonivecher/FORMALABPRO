@@ -1,0 +1,402 @@
+import { api, cache, db, kv, tasks } from 'sdk';
+import { desc, eq } from 'sdk/db';
+import { albumBuffer, galleryDrafts, guestBriefs, kpSessions } from '../schema.js';
+import { STUDIO, WEBAPP_URL } from '../lib/config.js';
+import {
+  canManageGallery,
+  canManageKp,
+  ensureUser,
+  getRole,
+  isOwner,
+  notifyOwnersAboutPendingUser,
+  redeemClaimCode,
+  roleLabel,
+  ROLES,
+  sendGuestCard,
+  setClaimCode,
+} from '../lib/auth.js';
+import { getIntegrationStatus } from '../lib/github.js';
+import { transcribeVoice } from '../lib/ai.js';
+import {
+  generateAndPreviewDraft,
+  renderDraftPreview,
+  showGalleryMenu,
+  showPhotoRoutingMenu,
+} from '../lib/galleryFlow.js';
+import {
+  handleIncomingTzInput,
+  handleKpTextStep,
+  showKpMenu,
+} from '../lib/kpFlow.js';
+import { handlePriceText, showPricesMenu } from '../lib/pricesFlow.js';
+import { btn, cleanPlain, escHtml, isValidHttpsUrl, nowSec, webAppBtn } from '../lib/html.js';
+import { getState, navRow, resetState, setState } from '../lib/nav.js';
+import { buildReplyMarkup, react, safeDelete, sendHtml } from '../lib/tg.js';
+
+export function getOwnerKeyboard() {
+  const rows = [
+    [{ text: 'Галерея сайта', style: 'primary' }, { text: 'Создать КП', style: 'primary' }],
+    [{ text: 'Прайс цеха' }, { text: 'Черновики' }],
+  ];
+  if (isValidHttpsUrl(WEBAPP_URL)) {
+    rows.push([{ text: 'FORMALAB Studio', web_app: { url: WEBAPP_URL }, style: 'success' }]);
+  }
+  return {
+    keyboard: rows,
+    resize_keyboard: true,
+    is_persistent: true,
+  };
+}
+
+export async function showOwnerHome(chatId, tgId, role) {
+  await resetState(tgId);
+  const status = await getIntegrationStatus();
+  const ghBadge = status.githubConfigured ? 'подключён' : 'не задан';
+  const aiBadge = status.aiConfigured ? `${status.aiProvider} подключён` : 'шаблонный режим';
+
+  const html =
+    `<b>FORMALAB PRO · Панель управления</b>\n` +
+    `Роль: <b>${escHtml(roleLabel(role))}</b>\n` +
+    `GitHub Dispatch: <code>${ghBadge}</code> · AI/STT: <code>${escHtml(aiBadge)}</code>\n\n` +
+    `Скиньте фото или альбом, чтобы обновить галерею сайта, либо ТЗ (PDF/XLSX/DOCX/текст) для расчёта КП.`;
+
+  const rows = [];
+  if (canManageGallery(role)) rows.push([btn('Галерея formalabpro.tech', 'gal:menu', 'primary')]);
+  if (canManageKp(role)) {
+    rows.push([btn('Новое КП / Опрос', 'kp:menu', 'success')]);
+    rows.push([btn('Прайс цеха (/prices)', 'price:menu')]);
+  }
+  rows.push([btn('Черновики и статус', 'menu:drafts')]);
+  if (isValidHttpsUrl(WEBAPP_URL)) {
+    rows.push([webAppBtn('Открыть FORMALAB Studio', WEBAPP_URL, 'primary')]);
+  }
+
+  await sendHtml(chatId, html, buildReplyMarkup(rows));
+  await api.sendMessage({
+    chat_id: chatId,
+    text: 'Быстрое меню закреплено ниже.',
+    reply_markup: getOwnerKeyboard(),
+    disable_notification: true,
+  }).catch(() => {});
+}
+
+export async function showDraftsScreen(chatId, tgId) {
+  const galDrafts = await db
+    .select()
+    .from(galleryDrafts)
+    .where(eq(galleryDrafts.ownerTgId, Number(tgId)))
+    .orderBy(desc(galleryDrafts.updatedAt))
+    .limit(5)
+    .all();
+  const kpList = await db
+    .select()
+    .from(kpSessions)
+    .where(eq(kpSessions.ownerTgId, Number(tgId)))
+    .orderBy(desc(kpSessions.updatedAt))
+    .limit(5)
+    .all();
+
+  const galLines = galDrafts.length
+    ? galDrafts.map((d) => `• ${escHtml(d.payload?.title || 'Без названия')} (${escHtml(d.status)})`).join('\n')
+    : 'Нет черновиков галереи.';
+  const kpLines = kpList.length
+    ? kpList.map((k) => `• <code>${escHtml(k.kpNumber)}</code> — ${escHtml(k.title || 'Без названия')} (${escHtml(k.status)})`).join('\n')
+    : 'Нет черновиков КП.';
+
+  await sendHtml(
+    chatId,
+    `<b>Черновики</b>\n\n<b>Галерея:</b>\n${galLines}\n\n<b>КП:</b>\n${kpLines}`,
+    buildReplyMarkup([
+      [btn('Открыть галерею', 'gal:menu', 'primary'), btn('Открыть КП', 'kp:menu', 'primary')],
+      navRow(false),
+    ]),
+  );
+}
+
+async function handleConfigCommand(message, role) {
+  const chatId = message.chat.id;
+  if (!isOwner(role)) {
+    await sendHtml(chatId, 'Команда доступна только владельцу.');
+    return;
+  }
+  const parts = String(message.text || '').trim().split(/\s+/);
+  const key = (parts[1] || '').toLowerCase();
+  const value = parts.slice(2).join(' ').trim();
+
+  // Immediately delete message carrying a secret.
+  if (key && value) {
+    await safeDelete(chatId, message.message_id);
+  }
+
+  if (!key) {
+    const st = await getIntegrationStatus();
+    await sendHtml(
+      chatId,
+      `<b>Интеграции FORMALAB PRO</b>\n\n` +
+        `GitHub PAT: <b>${st.githubConfigured ? 'задан' : 'не задан'}</b>\n` +
+        `Repo: <code>${escHtml(st.githubRepo)}</code>\n` +
+        `AI/STT ключ: <b>${st.aiConfigured ? 'задан' : 'не задан'}</b>\n` +
+        `AI провайдер / модель: <code>${escHtml(st.aiProvider)} / ${escHtml(st.aiModel)}</code>\n\n` +
+        `Задать безопасно (исходное сообщение сразу удалится):\n` +
+        `<code>/config github_pat &lt;token&gt;</code>\n` +
+        `<code>/config github_repo Tonivecher/FORMALABPRO</code>\n` +
+        `<code>/config ai_api_key &lt;key&gt;</code>\n` +
+        `<code>/config ai_provider gemini</code>\n` +
+        `<code>/config ai_model gemini-2.5-flash</code>\n` +
+        `<code>/config new_claim</code> — одноразовый код для второго владельца`,
+      buildReplyMarkup([navRow(false)]),
+    );
+    return;
+  }
+
+  if (key === 'new_claim') {
+    const code = await setClaimCode();
+    await sendHtml(chatId, `Новый одноразовый код владельца (7 дней): <code>${escHtml(code)}</code>\nКоманда активации: <code>/claim ${escHtml(code)}</code>`);
+    return;
+  }
+  if (!value) {
+    await sendHtml(chatId, 'Укажите значение после ключа.');
+    return;
+  }
+  const map = {
+    github_pat: 'secret:github_pat',
+    ai_api_key: 'secret:ai_api_key',
+    github_repo: 'config:github_repo',
+    ai_provider: 'config:ai_provider',
+    ai_model: 'config:ai_model',
+    ai_base: 'config:ai_base',
+  };
+  const kvKey = map[key];
+  if (!kvKey) {
+    await sendHtml(chatId, 'Неизвестный параметр. Доступны: github_pat, github_repo, ai_api_key, ai_provider, ai_model, ai_base, new_claim.');
+    return;
+  }
+  await kv.set(kvKey, value);
+  await sendHtml(chatId, `Параметр <code>${escHtml(key)}</code> сохранён в облачном защищённом хранилище.`);
+}
+
+export default async function (message) {
+  if (!message || message.chat?.type !== 'private' || !message.from) return;
+
+  const chatId = message.chat.id;
+  const tgId = message.from.id;
+  const userRow = await ensureUser(message.from);
+  const rawText = String(message.text || '').trim();
+  const cmd = rawText.split(/\s+/)[0].toLowerCase().split('@')[0];
+
+  // /id works for everyone (safe, shows only Telegram ID and role).
+  if (cmd === '/id') {
+    const role = await getRole(tgId);
+    await sendHtml(chatId, `Ваш Telegram ID: <code>${tgId}</code>\nСтатус: <b>${escHtml(roleLabel(role))}</b>`);
+    return;
+  }
+
+  // /claim <code> bootstraps owner access with a one-time code stored in kv.
+  if (cmd === '/claim') {
+    const code = rawText.split(/\s+/)[1] || '';
+    await safeDelete(chatId, message.message_id);
+    const res = await redeemClaimCode(message.from, code);
+    if (!res.ok) {
+      await sendHtml(chatId, escHtml(res.error));
+      return;
+    }
+    await showOwnerHome(chatId, tgId, ROLES.OWNER);
+    return;
+  }
+
+  const role = userRow?.role || ROLES.PENDING;
+  if (role === ROLES.BLOCKED) return;
+
+  // Guest handling for pending users (no CMS, no prices, single owner notification).
+  if (role === ROLES.PENDING) {
+    const state = await getState(tgId);
+    if (state.flow === 'guest_brief' && rawText) {
+      const name = [message.from.first_name, message.from.last_name].filter(Boolean).join(' ') || 'Гость';
+      await db
+        .insert(guestBriefs)
+        .values({
+          tgId,
+          name,
+          contact: message.from.username ? `@${message.from.username}` : `tg:${tgId}`,
+          segment: state.data?.segment || 'private',
+          summary: cleanPlain(rawText, 1200),
+          status: 'new',
+          createdAt: nowSec(),
+        })
+        .run();
+      await resetState(tgId);
+      await sendHtml(
+        chatId,
+        `Благодарю! Бриф передан руководителю мастерской ${escHtml(STUDIO.directorShort)}. Ответим в ближайшее время.`,
+        buildReplyMarkup([[btn('Визитка FORMALAB PRO', 'guest:card')]]),
+      );
+      return;
+    }
+    await notifyOwnersAboutPendingUser(userRow);
+    await sendGuestCard(chatId);
+    return;
+  }
+
+  // Authorized user commands.
+  if (cmd === '/config') {
+    await handleConfigCommand(message, role);
+    return;
+  }
+  if (cmd === '/start' || cmd === '/cancel' || cmd === '/menu') {
+    await showOwnerHome(chatId, tgId, role);
+    return;
+  }
+  if (cmd === '/gallery' || rawText === 'Галерея сайта') {
+    if (!canManageGallery(role)) return;
+    await showGalleryMenu(chatId, tgId);
+    return;
+  }
+  if (cmd === '/kp' || rawText === 'Создать КП') {
+    if (!canManageKp(role)) {
+      await sendHtml(chatId, 'У вашей роли доступ только к галерее.');
+      return;
+    }
+    await showKpMenu(chatId, tgId);
+    return;
+  }
+  if (cmd === '/prices' || rawText === 'Прайс цеха') {
+    if (!canManageKp(role)) {
+      await sendHtml(chatId, 'У вашей роли доступ только к галерее.');
+      return;
+    }
+    await showPricesMenu(chatId, tgId);
+    return;
+  }
+  if (cmd === '/drafts' || rawText === 'Черновики') {
+    await showDraftsScreen(chatId, tgId);
+    return;
+  }
+
+  // Photos & albums.
+  if (Array.isArray(message.photo) && message.photo.length > 0) {
+    if (!canManageGallery(role) && !canManageKp(role)) return;
+    await react(chatId, message.message_id, '👀');
+    const largest = message.photo[message.photo.length - 1];
+    const photoObj = {
+      fileId: largest.file_id,
+      width: largest.width || 0,
+      height: largest.height || 0,
+    };
+
+    if (message.media_group_id) {
+      await db
+        .insert(albumBuffer)
+        .values({
+          mediaGroupId: String(message.media_group_id),
+          chatId,
+          tgId,
+          messageId: message.message_id,
+          fileId: photoObj.fileId,
+          width: photoObj.width,
+          height: photoObj.height,
+          caption: message.caption || null,
+          flushed: false,
+          createdAt: nowSec(),
+        })
+        .run();
+
+      const lockKey = `album:${message.media_group_id}`;
+      const isFirst = await cache.add(lockKey, 1, { ttl: 60 });
+      if (isFirst) {
+        await tasks.enqueue(
+          'flushAlbum',
+          { mediaGroupId: String(message.media_group_id), chatId, tgId },
+          { delay: 2 },
+        );
+      }
+      return;
+    }
+
+    const st = await getState(tgId);
+    if (st.flow === 'gallery_new' && st.step === 'await_cover') {
+      const next = { ...st.data, coverFileId: photoObj.fileId, coverWidth: photoObj.width, coverHeight: photoObj.height };
+      await setState(tgId, { step: 'ask_notes', data: next });
+      await sendHtml(
+        chatId,
+        'Обложка получена. Теперь напишите или надиктуйте 1–2 фразы о проекте.',
+        buildReplyMarkup([navRow(true)]),
+      );
+      return;
+    }
+
+    await showPhotoRoutingMenu(chatId, tgId, [photoObj], message.caption || '');
+    return;
+  }
+
+  // Incoming TZ documents (PDF, XLSX, DOCX, TXT, CSV).
+  if (message.document && canManageKp(role)) {
+    await react(chatId, message.message_id, '👀');
+    await handleIncomingTzInput(chatId, tgId, {
+      fileId: message.document.file_id,
+      mimeType: message.document.mime_type || 'application/octet-stream',
+      filename: message.document.file_name || 'tz-file',
+      text: message.caption || '',
+    });
+    return;
+  }
+
+  // Voice notes (STT via Gemini when configured).
+  if (message.voice) {
+    await react(chatId, message.message_id, '👀');
+    const tr = await transcribeVoice(message.voice.file_id);
+    if (!tr.ok) {
+      await sendHtml(
+        chatId,
+        'Голосовая расшифровка не подключена (нужен Gemini API ключ в <code>/config ai_api_key</code> или FORMALAB Studio). Пока напишите заметку текстом.',
+        buildReplyMarkup([navRow(true)]),
+      );
+      return;
+    }
+    const st = await getState(tgId);
+    if (st.flow === 'gallery_new' && st.step === 'ask_notes') {
+      await generateAndPreviewDraft(chatId, tgId, tr.text, st.data || {});
+      return;
+    }
+    if (st.flow === 'kp_wizard') {
+      await handleKpTextStep(chatId, tgId, st.step, tr.text, st.data);
+      return;
+    }
+    await sendHtml(chatId, `<b>Расшифровка:</b>\n${escHtml(tr.text)}\n\nОтправьте фото кейса или откройте /kp.`);
+    return;
+  }
+
+  // Plain text routing by wizard state.
+  if (!rawText) return;
+  const st = await getState(tgId);
+
+  if (st.flow === 'gallery_new') {
+    if (st.step === 'ask_notes') {
+      await generateAndPreviewDraft(chatId, tgId, rawText, st.data || {});
+      return;
+    }
+    if (st.step === 'edit_title') {
+      const next = { ...(st.data || {}), title: cleanPlain(rawText, 64) };
+      await setState(tgId, { step: 'preview', data: next });
+      await renderDraftPreview(chatId, tgId, next);
+      return;
+    }
+    if (st.step === 'edit_materials') {
+      const next = { ...(st.data || {}), materials: cleanPlain(rawText, 240) };
+      await setState(tgId, { step: 'preview', data: next });
+      await renderDraftPreview(chatId, tgId, next);
+      return;
+    }
+  }
+
+  if (st.flow === 'kp_wizard' && canManageKp(role)) {
+    await handleKpTextStep(chatId, tgId, st.step, rawText, st.data);
+    return;
+  }
+
+  if (st.flow === 'prices' && st.step === 'edit_value' && canManageKp(role)) {
+    await handlePriceText(chatId, tgId, rawText, st.data);
+    return;
+  }
+
+  await showOwnerHome(chatId, tgId, role);
+}

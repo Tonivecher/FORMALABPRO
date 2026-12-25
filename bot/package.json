@@ -1,0 +1,16 @@
+{
+  "name": "formalabpro-telegram-bot",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build:webapp": "npm --prefix webapp run build",
+    "verify:v8": "node scripts/check-v8.mjs",
+    "test": "node --import ./tests/sdk-mock-hook.mjs --test tests/*.test.mjs",
+    "sync-profile": "node scripts/sync-profile.mjs",
+    "deploy": "npm run verify:v8 && npm run build:webapp && npx tgcloud push"
+  },
+  "devDependencies": {
+    "@tgcloud/cli": "^0.3.0"
+  }
+}

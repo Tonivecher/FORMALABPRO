@@ -1,0 +1,75 @@
+@font-face {
+  font-family: "PP Editorial Old";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 300;
+  src: url("/fonts/PPEditorialOldUltraLight.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: "PP Editorial Old";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 300;
+  src: url("/fonts/EditorialCyrillic-300-Normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+2116;
+}
+@font-face {
+  font-family: "Lay Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/LayGroteskTrialRegular.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "Lay Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600 700;
+  src: url("/fonts/LayGroteskTrialMedium.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "Lay Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("/fonts/manrope-cyrillic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+2116;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: #070706;
+  color: #f3eee5;
+  overflow-x: clip;
+}
+
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-input {
+  @apply w-full rounded-lg border border-paper/15 bg-surface px-3 py-2.5 text-sm text-paper placeholder:text-paper/35 focus:border-brass focus:outline-none;
+}
+
+.studio-card {
+  @apply rounded-xl border border-paper/10 bg-graphite;
+}
+
+.studio-chip {
+  @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors;
+}
