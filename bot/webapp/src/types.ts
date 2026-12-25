@@ -52,6 +52,8 @@ export interface PricePreset {
 }
 
 export interface IntegrationStatus {
+  workerConfigured?: boolean;
+  workerUrl?: string;
   githubConfigured: boolean;
   githubRepo: string;
   aiConfigured: boolean;

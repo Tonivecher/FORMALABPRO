@@ -13,7 +13,7 @@ interface UserItem {
 export function SettingsTab({ onToast }: { onToast: (msg: string) => void }) {
   const [status, setStatus] = useState<IntegrationStatus | null>(null);
   const [users, setUsers] = useState<UserItem[]>([]);
-  const [ghPat, setGhPat] = useState('');
+  const [workerToken, setWorkerToken] = useState('');
   const [aiKey, setAiKey] = useState('');
   const [claimCode, setClaimCode] = useState('');
 
@@ -83,28 +83,32 @@ export function SettingsTab({ onToast }: { onToast: (msg: string) => void }) {
           Интеграции
         </div>
         <div className="text-muted">
-          GitHub Dispatch ({status?.githubRepo || 'Tonivecher/FORMALABPRO'}):{' '}
-          <strong className={status?.githubConfigured ? 'text-brass-bright' : 'text-alert'}>
-            {status?.githubConfigured ? 'подключён' : 'не задан'}
+          Сервер FORMALAB ({status?.workerUrl || 'https://api.formalabpro.tech'}):{' '}
+          <strong className={status?.workerConfigured ? 'text-brass-bright' : 'text-alert'}>
+            {status?.workerConfigured ? 'подключён' : 'не задан'}
           </strong>
         </div>
         <div className="flex gap-2">
           <input
             type="password"
             className="studio-input"
-            placeholder="Fine-grained GitHub PAT (actions/contents)"
-            value={ghPat}
-            onChange={(e) => setGhPat(e.target.value)}
+            placeholder="Токен сервера FORMALAB (задаётся автоматически)"
+            value={workerToken}
+            onChange={(e) => setWorkerToken(e.target.value)}
           />
-          <button type="button" onClick={() => saveSecret('github_pat', ghPat, () => setGhPat(''))} className="rounded-lg bg-brass px-3 font-semibold text-ink">
+          <button type="button" onClick={() => saveSecret('worker_token', workerToken, () => setWorkerToken(''))} className="rounded-lg bg-brass px-3 font-semibold text-ink">
             Сохранить
           </button>
         </div>
 
         <div className="pt-2 text-muted">
-          AI / Голос ({status?.aiProvider || 'gemini'} · {status?.aiModel || 'gemini-2.5-flash'}):{' '}
-          <strong className={status?.aiConfigured ? 'text-brass-bright' : 'text-alert'}>
-            {status?.aiConfigured ? 'подключён' : 'не задан'}
+          AI / Голос:{' '}
+          <strong className={status?.aiConfigured || status?.workerConfigured ? 'text-brass-bright' : 'text-alert'}>
+            {status?.aiConfigured
+              ? `${status.aiProvider} · ${status.aiModel}`
+              : status?.workerConfigured
+                ? 'Локальный VPS (Qwen3.5-2B Vision + Whisper)'
+                : 'не задан'}
           </strong>
         </div>
         <div className="flex gap-2">

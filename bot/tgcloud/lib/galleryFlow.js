@@ -2,7 +2,7 @@ import { api, db } from 'sdk';
 import { desc, eq } from 'sdk/db';
 import { galleryDrafts, galleryPendingOps, jobs } from '../schema.js';
 import { CATEGORIES, SITE_URL, SPANS, WEBAPP_URL } from './config.js';
-import { generateGalleryCopy } from './ai.js';
+import { dispatchLocalAi, fetchLocalAiJob, generateGalleryCopy, hasCloudAiKey } from './ai.js';
 import {
   dispatchWorkflow,
   ensureGallerySeeded,
@@ -45,7 +45,7 @@ export async function showGalleryMenu(chatId, tgId, messageId = null) {
   const rows = [
     [btn('Новый кейс в портфолио', 'gal:new', 'success')],
     [btn('Список кейсов и правки', 'gal:list:0', 'primary')],
-    [btn('Синхронизировать с GitHub', 'gal:sync')],
+    [btn('Синхронизировать с сайтом', 'gal:sync')],
   ];
   if (pendingOps > 0) {
     rows.push([btn(`Опубликовать пакет (${pendingOps})`, 'gal:flush_ops', 'success')]);
@@ -234,13 +234,43 @@ export async function startNewCaseWizard(chatId, tgId, photos = [], caption = ''
     chatId,
     html,
     buildReplyMarkup([
+      [btn('Описать автоматически по фото (AI)', 'gal:vision_auto', 'primary')],
       [btn('Изменить формат карточки', 'gal:pick_span')],
       navRow(true),
     ]),
   );
 }
 
-export async function generateAndPreviewDraft(chatId, tgId, notesText, existingData) {
+export async function generateAndPreviewDraft(chatId, tgId, notesText, existingData, { forceTemplate = false } = {}) {
+  if (!forceTemplate && !(await hasCloudAiKey())) {
+    const dispatched = await dispatchLocalAi('gallery-copy', {
+      cover_file_id: existingData.coverFileId || '',
+      notes: notesText || '',
+      title: existingData.title || '',
+      category: existingData.category || '',
+      materials: existingData.materials || '',
+      notify_chat_id: chatId,
+    });
+    if (dispatched.ok) {
+      await setState(tgId, {
+        flow: 'gallery_new',
+        step: 'ai_waiting',
+        data: { ...existingData, notes: notesText || '' },
+      });
+      await sendHtml(
+        chatId,
+        existingData.coverFileId
+          ? '<b>Анализирую фото и заметку локальной моделью Qwen3.5-2B на сервере</b>\nОбычно это занимает 30–60 сек. Готовая карточка придёт сюда с кнопкой применения.'
+          : '<b>Готовлю инженерное описание локальной моделью Qwen3.5-2B на сервере</b>\nОбычно это занимает 20–40 сек. Результат придёт прямо в чат.',
+        buildReplyMarkup([
+          [btn('Собрать сразу по шаблону', 'gal:template_now')],
+          navRow(true),
+        ]),
+      );
+      return;
+    }
+  }
+
   const draftId = Math.floor(Date.now() % 100000000);
   const progressMsg = await sendHtml(chatId, 'Собираю инженерное описание кейса без воды...');
   const generated = await generateGalleryCopy(
@@ -261,13 +291,17 @@ export async function generateAndPreviewDraft(chatId, tgId, notesText, existingD
     notes: notesText,
   };
 
+  await saveAndRenderGalleryDraft(chatId, tgId, merged, progressMsg?.message_id);
+}
+
+async function saveAndRenderGalleryDraft(chatId, tgId, merged, messageId = null) {
   const ts = nowSec();
   const inserted = await db
     .insert(galleryDrafts)
     .values({
       ownerTgId: Number(tgId),
-      mode: existingData.mode || 'new_case',
-      targetCaseId: existingData.targetCaseId || null,
+      mode: merged.mode || 'new_case',
+      targetCaseId: merged.targetCaseId || null,
       status: 'draft',
       payload: merged,
       createdAt: ts,
@@ -284,14 +318,43 @@ export async function generateAndPreviewDraft(chatId, tgId, notesText, existingD
     data: merged,
   });
 
-  await renderDraftPreview(chatId, tgId, merged, progressMsg?.message_id);
+  await renderDraftPreview(chatId, tgId, merged, messageId);
+}
+
+export async function applyLocalGalleryCopy(chatId, tgId, jobId, messageId = null) {
+  const { getState } = await import('./nav.js');
+  const job = await fetchLocalAiJob(jobId);
+  if (!job.ok || job.status !== 'done' || !job.result) {
+    await sendHtml(chatId, `Не удалось загрузить результат AI: ${escHtml(job.error || job.status || 'неизвестно')}`);
+    return;
+  }
+  const st = await getState(tgId);
+  const base = st.data || {};
+  const r = job.result;
+  const merged = {
+    ...base,
+    title: r.title || base.title || 'Новый проект',
+    category: r.category || base.category || 'Private Interior',
+    materials: r.materials || base.materials || '',
+    description: r.description || '',
+    task: r.task || '',
+    scope: r.scope || '',
+    result: r.result || '',
+    alt: r.alt || r.title || '',
+    source: r.vision_used ? 'local_vision' : 'local_ai',
+  };
+  await saveAndRenderGalleryDraft(chatId, tgId, merged, messageId);
 }
 
 export async function renderDraftPreview(chatId, tgId, data, messageId = null) {
   const sourceNote =
-    data.source === 'ai'
-      ? 'Подготовлено AI-копирайтером (anti-ai-slop)'
-      : 'Собрано по шаблону цеха (AI-ключ не задан)';
+    data.source === 'local_vision'
+      ? 'Подготовлено локальным AI FORMALAB по фото (Qwen3.5-2B Vision)'
+      : data.source === 'local_ai'
+        ? 'Подготовлено локальным AI FORMALAB (Qwen3.5-2B)'
+        : data.source === 'ai'
+          ? 'Подготовлено AI-копирайтером (anti-ai-slop)'
+          : 'Собрано по шаблону цеха';
   const slidesCount = 1 + (Array.isArray(data.slides) ? data.slides.length : 0);
 
   const html =
@@ -387,11 +450,12 @@ export async function publishCurrentDraft(chatId, tgId, triggerMsgId = null) {
     }
 
     await setState(tgId, { flow: 'idle', step: 'idle', data: {} });
+    const targetLabel = dispatchRes.backend === 'vps' ? 'на сервере FORMALAB (3–5 сек)' : 'на GitHub Actions';
     await sendHtml(
       chatId,
-      `<b>Публикация запущена на GitHub Actions</b>\n\n` +
+      `<b>Публикация запущена ${targetLabel}</b>\n\n` +
         `Кейс: <b>${escHtml(d.title || d.targetCaseId)}</b>\n` +
-        `Пайплайн сожмёт фото в настоящий WebP, обновит <code>gallery.json</code> и <code>imageDimensions.ts</code>, пересоберёт лендинги и <code>sitemap.xml</code>, после чего закоммитит в <code>main</code>.\n\n` +
+        `Сервер сожмёт фото в настоящий WebP, обновит <code>gallery.json</code> и <code>imageDimensions.ts</code>, пересоберёт сайт и сразу выложит обновление.\n\n` +
         `Как только сборка закончится, пришлю уведомление со ссылкой на ${SITE_URL}/#gallery.`,
       buildReplyMarkup([navRow(false)]),
     );
@@ -445,7 +509,7 @@ export async function handleGalleryCallback(cq, data, role) {
   if (data === 'gal:sync') {
     const res = await syncGalleryFromGitHub();
     if (res.ok) {
-      await sendHtml(chatId, `Синхронизировано с GitHub: <b>${res.count}</b> кейсов.`, buildReplyMarkup([[btn('К галерее', 'gal:menu', 'primary')]]));
+      await sendHtml(chatId, `Синхронизировано с сайтом: <b>${res.count}</b> кейсов.`, buildReplyMarkup([[btn('К галерее', 'gal:menu', 'primary')]]));
     } else {
       await sendHtml(chatId, `Не удалось синхронизировать: ${escHtml(res.error)}`, buildReplyMarkup([navRow(true)]));
     }
@@ -470,7 +534,7 @@ export async function handleGalleryCallback(cq, data, role) {
     }
     await db.delete(galleryPendingOps).where(eq(galleryPendingOps.ownerTgId, Number(tgId))).run();
     await react(chatId, msgId, '⚡');
-    await sendHtml(chatId, `Запущена пакетная публикация: <b>${ops.length}</b> изменений отправлены в GitHub Actions.`, buildReplyMarkup([navRow(false)]));
+    await sendHtml(chatId, `Запущена пакетная публикация: <b>${ops.length}</b> изменений отправлены на сервер.`, buildReplyMarkup([navRow(false)]));
     return;
   }
   if (data === 'photo:new_case') {
@@ -549,7 +613,7 @@ export async function handleGalleryCallback(cq, data, role) {
     }
     await react(chatId, msgId, '⚡');
     await setState(tgId, { flow: 'idle', step: 'idle', data: {} });
-    await sendHtml(chatId, `Замена обложки для <code>${escHtml(caseId)}</code> запущена в GitHub Actions.`, buildReplyMarkup([navRow(false)]));
+    await sendHtml(chatId, `Замена обложки для <code>${escHtml(caseId)}</code> запущена на сервере.`, buildReplyMarkup([navRow(false)]));
     return;
   }
   if (data === 'gal:pick_span') {
@@ -586,6 +650,18 @@ export async function handleGalleryCallback(cq, data, role) {
     await setState(tgId, { flow: 'gallery_new', step: `edit_${field}` });
     const label = field === 'title' ? 'новое название кейса' : 'список материалов через запятую';
     await sendHtml(chatId, `Введите ${label}:`, buildReplyMarkup([navRow(true)]));
+    return;
+  }
+  if (data === 'gal:vision_auto') {
+    const st = await getState(tgId);
+    await generateAndPreviewDraft(chatId, tgId, st.data?.notes || '', st.data || {});
+    return;
+  }
+  if (data === 'gal:template_now') {
+    const st = await getState(tgId);
+    await generateAndPreviewDraft(chatId, tgId, st.data?.notes || st.data?.title || '', st.data || {}, {
+      forceTemplate: true,
+    });
     return;
   }
   if (data === 'gal:regen_draft') {

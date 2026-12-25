@@ -3,7 +3,7 @@ import { desc, eq } from 'sdk/db';
 import { kpSessions } from '../schema.js';
 import { CONSTRUCTIVE_FLAGS, RAL_CATALOG, SEGMENTS, WEBAPP_URL } from './config.js';
 import { dispatchWorkflow } from './github.js';
-import { extractRalCodes, parseIncomingTz } from './ai.js';
+import { dispatchLocalAi, extractRalCodes, fetchLocalAiJob, hasCloudAiKey, parseIncomingTz } from './ai.js';
 import {
   btn,
   cleanPlain,
@@ -326,10 +326,11 @@ export async function handleKpBuild(chatId, tgId, sessionId, triggerMsgId = null
 
   if (dispatchRes.ok) {
     await createOrSaveSession(tgId, s.draft, 'building', 6, sessionId);
+    const runnerLabel = dispatchRes.backend === 'vps' ? 'на сервере FORMALAB (5–10 сек)' : 'на GitHub Actions';
     await sendHtml(
       chatId,
-      `<b>Сборка пакета КП ${escHtml(s.computed.kp_number)} запущена</b>\n\n` +
-        `GitHub Actions соберёт 4 файла из единого <code>kp_data.json</code>:\n` +
+      `<b>Сборка пакета КП ${escHtml(s.computed.kp_number)} запущена ${runnerLabel}</b>\n\n` +
+        `Собираю 4 файла из единого <code>kp_data.json</code>:\n` +
         `• PDF (A4, фирменная палитра, диаграммы, RAL-свотчи)\n` +
         `• XLSX (4 листа, живые формулы, пересчёт LibreOffice)\n` +
         `• DOCX (сопроводительное письмо)\n` +
@@ -351,16 +352,11 @@ export async function handleKpBuild(chatId, tgId, sessionId, triggerMsgId = null
   });
 }
 
-export async function handleIncomingTzInput(chatId, tgId, input) {
-  const draftId = Math.floor(Date.now() % 100000000);
-  const msg = await sendHtml(chatId, 'Разбираю входящее ТЗ и извлекаю позиции...');
-  const parsed = await parseIncomingTz(input);
-  await streamDraft(chatId, draftId, `Найдено позиций: ${parsed.items.length}. Формирую черновик КП...`, msg?.message_id);
-
+async function createKpFromParsedTz(chatId, tgId, parsed, fallbackName = 'Объект по ТЗ', messageId = null) {
   const presets = await listPricePresets();
   const draft = createEmptyKpDraft(nextKpNumber(), parsed.segment || 'private');
   draft.client.name = parsed.clientName || '';
-  draft.client.object_name = parsed.objectName || input.filename || 'Объект по ТЗ';
+  draft.client.object_name = parsed.objectName || fallbackName || 'Объект по ТЗ';
   draft.client.address = parsed.address || '';
   draft.audit_notes = parsed.auditNotes || [];
   draft.color_swatches = (parsed.ralCodes || []).map((code) => {
@@ -373,7 +369,43 @@ export async function handleIncomingTzInput(chatId, tgId, input) {
   });
 
   const saved = await createOrSaveSession(tgId, draft, 'draft', 2);
-  await showKpSummary(chatId, tgId, saved.id, msg?.message_id);
+  await showKpSummary(chatId, tgId, saved.id, messageId);
+}
+
+export async function handleIncomingTzInput(chatId, tgId, input) {
+  if (!(await hasCloudAiKey())) {
+    const dispatched = await dispatchLocalAi('parse-tz', {
+      text: input.text || '',
+      file_id: input.fileId || '',
+      filename: input.filename || '',
+      mime_type: input.mimeType || '',
+      notify_chat_id: chatId,
+    });
+    if (dispatched.ok) {
+      await sendHtml(
+        chatId,
+        '<b>Разбираю ТЗ локальной моделью Qwen3.5-2B на сервере</b>\n' +
+          'Читаю текст/таблицы/фото, извлекаю позиции, габариты и RAL-коды (обычно 25–60 сек). Результат придёт в чат с кнопкой создания черновика КП.',
+        buildReplyMarkup([navRow(true)]),
+      );
+      return;
+    }
+  }
+
+  const draftId = Math.floor(Date.now() % 100000000);
+  const msg = await sendHtml(chatId, 'Разбираю входящее ТЗ и извлекаю позиции...');
+  const parsed = await parseIncomingTz(input);
+  await streamDraft(chatId, draftId, `Найдено позиций: ${parsed.items.length}. Формирую черновик КП...`, msg?.message_id);
+  await createKpFromParsedTz(chatId, tgId, parsed, input.filename || 'Объект по ТЗ', msg?.message_id);
+}
+
+export async function applyLocalTzResult(chatId, tgId, jobId, messageId = null) {
+  const job = await fetchLocalAiJob(jobId);
+  if (!job.ok || job.status !== 'done' || !job.result) {
+    await sendHtml(chatId, `Не удалось загрузить разбор ТЗ: ${escHtml(job.error || job.status || 'неизвестно')}`);
+    return;
+  }
+  await createKpFromParsedTz(chatId, tgId, job.result, 'Объект по ТЗ', messageId);
 }
 
 export async function handleKpTextStep(chatId, tgId, step, text, stateData) {

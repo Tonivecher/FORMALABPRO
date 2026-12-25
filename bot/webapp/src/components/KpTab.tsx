@@ -172,7 +172,7 @@ export function KpTab({ segments, constructiveFlags, ralCatalog, onToast }: Prop
       await saveDraft(draft, 6);
       await callEndpoint('kp', { action: mode, id: sessionId, draft });
       haptics.notify('success');
-      onToast(mode === 'build' ? 'Сборка пакета КП запущена на GitHub Actions' : 'Файл kp_data.json отправлен в чат');
+      onToast(mode === 'build' ? 'Сборка пакета КП запущена на сервере (5–10 сек)' : 'Файл kp_data.json отправлен в чат');
     } catch (e) {
       haptics.notify('error');
       onToast(e instanceof Error ? e.message : 'Ошибка сборки');

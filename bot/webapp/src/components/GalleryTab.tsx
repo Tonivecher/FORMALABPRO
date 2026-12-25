@@ -119,7 +119,7 @@ export function GalleryTab({
       onToast(`Запущена публикация (${res.dispatched} правок)`);
     } catch (e) {
       haptics.notify('error');
-      onToast(e instanceof Error ? e.message : 'Не удалось запустить GitHub Actions');
+      onToast(e instanceof Error ? e.message : 'Не удалось запустить публикацию');
     } finally {
       setBusy(false);
     }
@@ -182,7 +182,7 @@ export function GalleryTab({
           className="inline-flex items-center gap-1.5 rounded-lg border border-paper/15 bg-graphite px-3 py-2 text-xs text-paper"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
-          GitHub
+          Обновить
         </button>
       </div>
 

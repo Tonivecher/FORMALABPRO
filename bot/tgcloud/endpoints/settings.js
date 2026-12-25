@@ -39,6 +39,8 @@ export default async function (input, ctx) {
     const key = String(input?.key || '');
     const value = String(input?.value || '').trim();
     const allowed = {
+      worker_url: 'config:worker_url',
+      worker_token: 'secret:worker_token',
       github_pat: 'secret:github_pat',
       ai_api_key: 'secret:ai_api_key',
       github_repo: 'config:github_repo',

@@ -8,11 +8,12 @@ import {
   setUserRole,
   roleLabel,
 } from '../lib/auth.js';
-import { handleGalleryCallback, showGalleryMenu } from '../lib/galleryFlow.js';
-import { handleKpCallback, showKpMenu } from '../lib/kpFlow.js';
+import { fetchLocalAiJob } from '../lib/ai.js';
+import { applyLocalGalleryCopy, generateAndPreviewDraft, handleGalleryCallback, showGalleryMenu } from '../lib/galleryFlow.js';
+import { applyLocalTzResult, handleIncomingTzInput, handleKpCallback, handleKpTextStep, showKpMenu } from '../lib/kpFlow.js';
 import { handlePriceCallback, showPricesMenu } from '../lib/pricesFlow.js';
 import { btn, escHtml } from '../lib/html.js';
-import { popNav, setState } from '../lib/nav.js';
+import { getState, popNav, setState } from '../lib/nav.js';
 import { buildReplyMarkup, editHtml, safeAnswer, safeDelete, sendHtml } from '../lib/tg.js';
 import { showDraftsScreen, showOwnerHome } from './message.js';
 
@@ -90,11 +91,74 @@ export default async function (cq) {
     return;
   }
 
+  if (data.startsWith('ai:apply:')) {
+    const jobId = data.slice('ai:apply:'.length);
+    const job = await fetchLocalAiJob(jobId);
+    if (!job.ok || job.status !== 'done' || !job.result) {
+      await sendHtml(chatId, `Результат AI ещё не готов или не найден (${escHtml(job.error || job.status || 'ошибка')}).`);
+      return;
+    }
+    if (job.kind === 'gallery_copy') {
+      if (!canManageGallery(role)) return;
+      await applyLocalGalleryCopy(chatId, tgId, jobId, msgId);
+      return;
+    }
+    if (job.kind === 'parse_tz') {
+      if (!canManageKp(role)) return;
+      await applyLocalTzResult(chatId, tgId, jobId, msgId);
+      return;
+    }
+    if (job.kind === 'transcribe') {
+      const text = String(job.result.text || '').trim();
+      if (!text) return;
+      const st = await getState(tgId);
+      if (st.flow === 'gallery_new' && (st.step === 'ask_notes' || st.step === 'ai_waiting')) {
+        await generateAndPreviewDraft(chatId, tgId, text, st.data || {});
+        return;
+      }
+      if (st.flow === 'kp_wizard' && canManageKp(role)) {
+        await handleKpTextStep(chatId, tgId, st.step, text, st.data);
+        return;
+      }
+      await sendHtml(
+        chatId,
+        `<b>Текст расшифровки готов:</b>\n${escHtml(text)}\n\nОтправьте фото кейса или нажмите кнопку ниже, чтобы разобрать текст как ТЗ.`,
+        buildReplyMarkup([[btn('Разобрать как ТЗ для КП', `ai:voice_tz:${jobId}`, 'primary')]]),
+      );
+      return;
+    }
+    return;
+  }
+
+  if (data.startsWith('ai:voice_tz:')) {
+    if (!canManageKp(role)) return;
+    const jobId = data.slice('ai:voice_tz:'.length);
+    const job = await fetchLocalAiJob(jobId);
+    const text = String(job?.result?.text || '').trim();
+    if (!text) {
+      await sendHtml(chatId, 'Не удалось получить текст расшифровки.');
+      return;
+    }
+    await handleIncomingTzInput(chatId, tgId, { text });
+    return;
+  }
+
   if (data.startsWith('gal:') || data.startsWith('photo:')) {
     if (!canManageGallery(role)) return;
     if (data === 'photo:attach_kp') {
       if (!canManageKp(role)) {
         await sendHtml(chatId, 'Для работы с КП нужен полный доступ.');
+        return;
+      }
+      const st = await getState(tgId);
+      const firstPhoto = (st.data?.photos || [])[0];
+      if (firstPhoto?.fileId) {
+        await handleIncomingTzInput(chatId, tgId, {
+          fileId: firstPhoto.fileId,
+          mimeType: 'image/jpeg',
+          filename: 'photo-tz.jpg',
+          text: st.data?.caption || '',
+        });
         return;
       }
       await showKpMenu(chatId, tgId, msgId);

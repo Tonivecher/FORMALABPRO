@@ -16,7 +16,7 @@ import {
   setClaimCode,
 } from '../lib/auth.js';
 import { getIntegrationStatus } from '../lib/github.js';
-import { transcribeVoice } from '../lib/ai.js';
+import { dispatchLocalAi, hasCloudAiKey, transcribeVoice } from '../lib/ai.js';
 import {
   generateAndPreviewDraft,
   renderDraftPreview,
@@ -51,13 +51,21 @@ export function getOwnerKeyboard() {
 export async function showOwnerHome(chatId, tgId, role) {
   await resetState(tgId);
   const status = await getIntegrationStatus();
-  const ghBadge = status.githubConfigured ? 'подключён' : 'не задан';
-  const aiBadge = status.aiConfigured ? `${status.aiProvider} подключён` : 'шаблонный режим';
+  const backendBadge = status.workerConfigured
+    ? 'VPS FORMALAB подключён'
+    : status.githubConfigured
+      ? 'GitHub подключён'
+      : 'не настроен';
+  const aiBadge = status.aiConfigured
+    ? `${status.aiProvider} подключён`
+    : status.workerConfigured
+      ? 'VPS Qwen3.5 Vision + Whisper'
+      : 'шаблонный режим';
 
   const html =
     `<b>FORMALAB PRO · Панель управления</b>\n` +
     `Роль: <b>${escHtml(roleLabel(role))}</b>\n` +
-    `GitHub Dispatch: <code>${ghBadge}</code> · AI/STT: <code>${escHtml(aiBadge)}</code>\n\n` +
+    `Сервер сборки: <code>${escHtml(backendBadge)}</code> · AI/STT: <code>${escHtml(aiBadge)}</code>\n\n` +
     `Скиньте фото или альбом, чтобы обновить галерею сайта, либо ТЗ (PDF/XLSX/DOCX/текст) для расчёта КП.`;
 
   const rows = [];
@@ -133,13 +141,12 @@ async function handleConfigCommand(message, role) {
     await sendHtml(
       chatId,
       `<b>Интеграции FORMALAB PRO</b>\n\n` +
-        `GitHub PAT: <b>${st.githubConfigured ? 'задан' : 'не задан'}</b>\n` +
-        `Repo: <code>${escHtml(st.githubRepo)}</code>\n` +
+        `Сервер FORMALAB (VPS): <b>${st.workerConfigured ? 'подключён' : 'не задан'}</b> (<code>${escHtml(st.workerUrl)}</code>)\n` +
         `AI/STT ключ: <b>${st.aiConfigured ? 'задан' : 'не задан'}</b>\n` +
         `AI провайдер / модель: <code>${escHtml(st.aiProvider)} / ${escHtml(st.aiModel)}</code>\n\n` +
         `Задать безопасно (исходное сообщение сразу удалится):\n` +
-        `<code>/config github_pat &lt;token&gt;</code>\n` +
-        `<code>/config github_repo Tonivecher/FORMALABPRO</code>\n` +
+        `<code>/config worker_url https://api.formalabpro.tech</code>\n` +
+        `<code>/config worker_token &lt;token&gt;</code>\n` +
         `<code>/config ai_api_key &lt;key&gt;</code>\n` +
         `<code>/config ai_provider gemini</code>\n` +
         `<code>/config ai_model gemini-2.5-flash</code>\n` +
@@ -159,6 +166,8 @@ async function handleConfigCommand(message, role) {
     return;
   }
   const map = {
+    worker_url: 'config:worker_url',
+    worker_token: 'secret:worker_token',
     github_pat: 'secret:github_pat',
     ai_api_key: 'secret:ai_api_key',
     github_repo: 'config:github_repo',
@@ -340,14 +349,28 @@ export default async function (message) {
     return;
   }
 
-  // Voice notes (STT via Gemini when configured).
+  // Voice notes (local Whisper on VPS by default, or Gemini when configured).
   if (message.voice) {
     await react(chatId, message.message_id, '👀');
+    if (!(await hasCloudAiKey())) {
+      const dispatched = await dispatchLocalAi('transcribe', {
+        file_id: message.voice.file_id,
+        notify_chat_id: chatId,
+      });
+      if (dispatched.ok) {
+        await sendHtml(
+          chatId,
+          '<b>Расшифровываю голосовое локальным Whisper на сервере</b> (обычно 15–25 сек). Текст придёт сюда с кнопками действия.',
+          buildReplyMarkup([navRow(true)]),
+        );
+        return;
+      }
+    }
     const tr = await transcribeVoice(message.voice.file_id);
     if (!tr.ok) {
       await sendHtml(
         chatId,
-        'Голосовая расшифровка не подключена (нужен Gemini API ключ в <code>/config ai_api_key</code> или FORMALAB Studio). Пока напишите заметку текстом.',
+        'Голосовая расшифровка не подключена. Пока напишите заметку текстом.',
         buildReplyMarkup([navRow(true)]),
       );
       return;

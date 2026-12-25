@@ -1,6 +1,59 @@
 import { api, fetch, kv } from 'sdk';
 import { CATEGORIES, RAL_CATALOG } from './config.js';
+import { getWorkerConfig } from './github.js';
 import { cleanPlain, stripSlop, uint8ToBase64 } from './html.js';
+
+export async function hasCloudAiKey() {
+  const apiKey = await kv.get('secret:ai_api_key');
+  return typeof apiKey === 'string' && apiKey.trim().length > 0;
+}
+
+export async function dispatchLocalAi(endpointSuffix, payload) {
+  const worker = await getWorkerConfig();
+  if (!worker.configured) {
+    return { ok: false, reason: 'no_worker' };
+  }
+  try {
+    const res = await fetch(`${worker.url}/api/ai/${endpointSuffix}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${worker.token}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'formalabpro-bot/1.0',
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      return { ok: false, reason: `HTTP_${res.status}` };
+    }
+    const data = await res.json();
+    return { ok: true, jobId: data.job_id || '' };
+  } catch (err) {
+    return { ok: false, reason: 'network_error', error: String(err?.message || err) };
+  }
+}
+
+export async function fetchLocalAiJob(jobId) {
+  const worker = await getWorkerConfig();
+  if (!worker.configured) {
+    return { ok: false, error: 'Сервер FORMALAB не подключён.' };
+  }
+  try {
+    const res = await fetch(`${worker.url}/api/ai/job/${encodeURIComponent(String(jobId || ''))}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${worker.token}`,
+        'User-Agent': 'formalabpro-bot/1.0',
+      },
+    });
+    if (!res.ok) {
+      return { ok: false, error: `Результат не найден (HTTP ${res.status}).` };
+    }
+    return await res.json();
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
 
 async function getAiSettings() {
   const [apiKey, provider, model, base] = await kv.getMany([

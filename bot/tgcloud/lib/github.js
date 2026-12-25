@@ -2,7 +2,7 @@ import { db, fetch, kv } from 'sdk';
 import { asc, eq } from 'sdk/db';
 import { galleryCache } from '../schema.js';
 import { DEFAULT_GITHUB_REPO, GALLERY_SEED } from './config.js';
-import { nowSec, utf8ByteLength } from './html.js';
+import { isValidHttpsUrl, nowSec, utf8ByteLength } from './html.js';
 
 export async function getRepoSlug() {
   const configured = await kv.get('config:github_repo');
@@ -12,8 +12,17 @@ export async function getRepoSlug() {
   return DEFAULT_GITHUB_REPO;
 }
 
+export async function getWorkerConfig() {
+  const [url, token] = await kv.getMany(['config:worker_url', 'secret:worker_token']);
+  const cleanUrl = typeof url === 'string' && isValidHttpsUrl(url) ? url.trim().replace(/\/+$/, '') : '';
+  const cleanToken = typeof token === 'string' ? token.trim() : '';
+  return { url: cleanUrl, token: cleanToken, configured: Boolean(cleanUrl && cleanToken) };
+}
+
 export async function getIntegrationStatus() {
-  const [ghPat, aiKey, aiProvider, aiModel, aiBase, repo] = await kv.getMany([
+  const [workerUrl, workerToken, ghPat, aiKey, aiProvider, aiModel, aiBase, repo] = await kv.getMany([
+    'config:worker_url',
+    'secret:worker_token',
     'secret:github_pat',
     'secret:ai_api_key',
     'config:ai_provider',
@@ -21,7 +30,10 @@ export async function getIntegrationStatus() {
     'config:ai_base',
     'config:github_repo',
   ]);
+  const cleanWorkerUrl = typeof workerUrl === 'string' && workerUrl.trim() ? workerUrl.trim() : 'https://api.formalabpro.tech';
   return {
+    workerConfigured: Boolean(workerUrl && workerToken),
+    workerUrl: cleanWorkerUrl,
     githubConfigured: Boolean(ghPat),
     githubRepo: typeof repo === 'string' && repo.trim() ? repo.trim() : DEFAULT_GITHUB_REPO,
     aiConfigured: Boolean(aiKey),
@@ -72,7 +84,64 @@ export async function getGalleryItem(caseId) {
   return { ...row.payload, _hidden: Boolean(row.hidden), _position: row.position };
 }
 
+async function replaceGalleryCache(items) {
+  const ts = nowSec();
+  const liveIds = new Set();
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
+    if (!item || !item.id) continue;
+    const id = String(item.id);
+    liveIds.add(id);
+    await db
+      .insert(galleryCache)
+      .values({
+        id,
+        position: i,
+        payload: item,
+        hidden: false,
+        syncedAt: ts,
+      })
+      .onConflictDoUpdate({
+        target: galleryCache.id,
+        set: {
+          position: i,
+          payload: item,
+          hidden: false,
+          syncedAt: ts,
+        },
+      })
+      .run();
+  }
+  const existing = await db.select({ id: galleryCache.id }).from(galleryCache).all();
+  for (const row of existing) {
+    if (!liveIds.has(row.id)) {
+      await db.delete(galleryCache).where(eq(galleryCache.id, row.id)).run();
+    }
+  }
+}
+
 export async function syncGalleryFromGitHub() {
+  const worker = await getWorkerConfig();
+  if (worker.configured) {
+    const res = await fetch(`${worker.url}/api/gallery`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${worker.token}`,
+        'User-Agent': 'formalabpro-bot/1.0',
+      },
+    });
+    if (!res.ok) {
+      return { ok: false, error: `Сервер FORMALAB вернул HTTP ${res.status}` };
+    }
+    const data = await res.json();
+    const items = Array.isArray(data?.items) ? data.items : [];
+    if (!items.length) {
+      return { ok: false, error: 'Сервер вернул пустой список галереи.' };
+    }
+    await replaceGalleryCache(items);
+    return { ok: true, count: items.length, source: 'vps' };
+  }
+
   const repo = await getRepoSlug();
   const url = `https://raw.githubusercontent.com/${repo}/main/src/data/gallery.json`;
   const res = await fetch(url, {
@@ -86,40 +155,64 @@ export async function syncGalleryFromGitHub() {
   if (!Array.isArray(items) || items.length === 0) {
     return { ok: false, error: 'Файл gallery.json пуст или повреждён.' };
   }
-
-  const ts = nowSec();
-  for (let i = 0; i < items.length; i += 1) {
-    const item = items[i];
-    if (!item || !item.id) continue;
-    await db
-      .insert(galleryCache)
-      .values({
-        id: String(item.id),
-        position: i,
-        payload: item,
-        hidden: false,
-        syncedAt: ts,
-      })
-      .onConflictDoUpdate({
-        target: galleryCache.id,
-        set: {
-          position: i,
-          payload: item,
-          syncedAt: ts,
-        },
-      })
-      .run();
-  }
-  return { ok: true, count: items.length };
+  await replaceGalleryCache(items);
+  return { ok: true, count: items.length, source: 'github' };
 }
 
 export async function dispatchWorkflow(eventType, clientPayload) {
+  // Primary path: direct HTTPS call to FORMALAB Timeweb VPS worker (zero GitHub dependency).
+  const worker = await getWorkerConfig();
+  if (worker.configured) {
+    const endpointPath =
+      eventType === 'gallery_publish'
+        ? '/api/gallery/publish'
+        : eventType === 'kp_generate'
+          ? '/api/kp/generate'
+          : null;
+    if (!endpointPath) {
+      return { ok: false, code: 'UNKNOWN_EVENT', error: `Неизвестная задача: ${eventType}` };
+    }
+
+    const res = await fetch(`${worker.url}${endpointPath}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${worker.token}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'formalabpro-bot/1.0',
+      },
+      body: JSON.stringify(clientPayload),
+    });
+
+    if (res.ok) {
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
+      }
+      return { ok: true, status: res.status, backend: 'vps', jobId: data?.job_id || '' };
+    }
+
+    let details = '';
+    try {
+      details = await res.text();
+    } catch {
+      details = res.statusText;
+    }
+    return {
+      ok: false,
+      code: `VPS_HTTP_${res.status}`,
+      error: `Сервер FORMALAB (${res.status}): ${details.slice(0, 180)}`,
+    };
+  }
+
+  // Optional fallback: GitHub repository_dispatch.
   const pat = await kv.get('secret:github_pat', { consistent: true });
   if (!pat) {
     return {
       ok: false,
-      code: 'NO_GITHUB_PAT',
-      error: 'Токен GitHub PAT ещё не задан. Добавьте его в настройках FORMALAB Studio или командой /config github_pat <token>.',
+      code: 'NO_BACKEND',
+      error: 'Сервер сборки не настроен. Проверьте ключ сервера в FORMALAB Studio → Ключи.',
     };
   }
   const repo = await getRepoSlug();
@@ -129,7 +222,7 @@ export async function dispatchWorkflow(eventType, clientPayload) {
     return {
       ok: false,
       code: 'PAYLOAD_TOO_LARGE',
-      error: 'Пакет данных превышает лимит GitHub repository_dispatch (62 КБ). Экспортируйте JSON или разбейте правки на два запуска.',
+      error: 'Пакет данных превышает лимит GitHub repository_dispatch (62 КБ).',
     };
   }
 
@@ -146,7 +239,7 @@ export async function dispatchWorkflow(eventType, clientPayload) {
   });
 
   if (res.status === 204 || res.ok) {
-    return { ok: true, status: res.status };
+    return { ok: true, status: res.status, backend: 'github' };
   }
 
   let details = '';
