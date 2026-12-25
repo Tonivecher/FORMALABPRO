@@ -101,26 +101,30 @@ export const haptics = {
   },
 };
 
-export function callEndpoint<T>(name: string, payload: Record<string, unknown> = {}): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const tg = getTg();
-    if (!tg?.Serverless?.call) {
-      reject(new Error('Откройте приложение внутри Telegram для доступа к серверным данным.'));
-      return;
-    }
-    tg.Serverless.call(name, payload, (err, result) => {
-      if (err) {
-        reject(new Error(err.message || err.type || 'Ошибка запроса'));
-        return;
-      }
-      resolve(result as T);
-    });
+export async function callEndpoint<T>(name: string, payload: Record<string, unknown> = {}): Promise<T> {
+  const tg = getTg();
+  const initData = tg?.initData || '';
+  if (!initData) {
+    throw new Error('Откройте приложение внутри Telegram для доступа к серверным данным.');
+  }
+  const res = await fetch(`/studio-api/${encodeURIComponent(name)}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Telegram-Init-Data': initData,
+    },
+    body: JSON.stringify(payload || {}),
   });
+  const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: T; error?: string } | null;
+  if (!res.ok || !data?.ok) {
+    throw new Error(data?.error || `Ошибка сервера (HTTP ${res.status})`);
+  }
+  return data.result as T;
 }
 
 export function isInsideTelegram(): boolean {
   const tg = getTg();
-  return Boolean(tg && tg.initData && tg.Serverless?.call);
+  return Boolean(tg && tg.initData);
 }
 
 export function openExternal(url: string) {

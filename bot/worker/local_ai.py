@@ -547,3 +547,27 @@ def transcribe_voice_local(payload: dict[str, Any], bot_token: str) -> dict[str,
         "source": "local_whisper",
         "model": WHISPER_MODEL_PATH.stem,
     }
+
+
+def chat_local(payload: dict[str, Any]) -> dict[str, Any]:
+    message = str(payload.get("text") or "").strip()
+    if not message:
+        raise RuntimeError("Empty chat message")
+    system_prompt = (
+        "Ты инженер-ассистент столярной мастерской FORMALAB PRO (Москва, ул. Златоустовская, 15А). "
+        "Помогаешь владельцу составлять описания мебели для портфолио, прикидывать состав КП, "
+        "формулировать ответы заказчикам и проверять материалы/узлы (шпон, массив, МДФ в эмали RAL/NCS, "
+        "кварц, металл, запил 45, Blum/Hettich). "
+        "Отвечай по-русски, кратко, конкретно, без воды, штампов и длинных тире."
+    )
+    raw = run_local_llm(system_prompt, message[:3000], image_path=None, max_tokens=420, temperature=0.35)
+    cleaned = re.sub(r"<think>[\s\S]*?</think>", "", str(raw or ""), flags=re.IGNORECASE)
+    cleaned = cleaned.replace("[end of text]", "").strip()
+    cleaned = _clean_prose(cleaned, 3500)
+    return {
+        "ok": True,
+        "text": cleaned or "Не удалось сформировать ответ. Уточните запрос.",
+        "original": message[:1000],
+        "source": "local_ai",
+        "model": LLAMA_MODEL_PATH.stem,
+    }

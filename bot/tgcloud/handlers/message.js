@@ -421,5 +421,22 @@ export default async function (message) {
     return;
   }
 
+  // Free-text message outside active wizard -> answer via local VPS Qwen3.5-2B assistant.
+  if (rawText.length >= 2) {
+    await react(chatId, message.message_id, '👀');
+    const dispatched = await dispatchLocalAi('chat', {
+      text: rawText,
+      notify_chat_id: chatId,
+    });
+    if (dispatched.ok) {
+      await sendHtml(
+        chatId,
+        'Думаю над запросом локальной моделью Qwen3.5-2B (15–35 сек)...',
+        buildReplyMarkup([[btn('Главное меню', 'menu:home')]]),
+      );
+      return;
+    }
+  }
+
   await showOwnerHome(chatId, tgId, role);
 }

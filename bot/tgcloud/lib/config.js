@@ -1,7 +1,7 @@
 // Auto-synced configuration and reference catalogs for FORMALAB PRO (@formalabbot).
 // Pure JS module safe for tgcloud V8 isolate.
 
-export const WEBAPP_URL = "https://app9105581583.tgcloud.ai/";
+export const WEBAPP_URL = "https://api.formalabpro.tech/studio/";
 export const SITE_URL = "https://formalabpro.tech";
 export const DEFAULT_GITHUB_REPO = "Tonivecher/FORMALABPRO";
 

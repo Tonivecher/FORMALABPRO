@@ -35,6 +35,7 @@ from typing import Any
 
 from local_ai import (
     ai_capabilities,
+    chat_local,
     generate_gallery_copy_local,
     parse_tz_local,
     transcribe_voice_local,
@@ -246,6 +247,8 @@ def run_ai_job(job_id: str, kind: str, payload: dict[str, Any]) -> None:
                 result = parse_tz_local(payload, BOT_TOKEN)
             elif kind == "transcribe":
                 result = transcribe_voice_local(payload, BOT_TOKEN)
+            elif kind == "chat":
+                result = chat_local(payload)
             else:
                 raise ValueError(f"Unknown AI kind: {kind}")
 
@@ -301,6 +304,20 @@ def run_ai_job(job_id: str, kind: str, payload: dict[str, Any]) -> None:
                     kb = {
                         "inline_keyboard": [
                             [{"text": "Создать черновик КП из разбора", "callback_data": f"ai:apply:{job_id}", "style": "success"}],
+                        ]
+                    }
+                    send_telegram_message(chat_id, text, kb)
+
+                elif kind == "chat":
+                    reply_text = result.get("text") or ""
+                    text = f"{html.escape(reply_text)}\n\n<i>Локальная Qwen3.5-2B · {elapsed} сек</i>"
+                    kb = {
+                        "inline_keyboard": [
+                            [{"text": "Разобрать мой текст как ТЗ для КП", "callback_data": f"ai:chat_tz:{job_id}", "style": "primary"}],
+                            [
+                                {"text": "Скопировать ответ", "copy_text": {"text": reply_text[:250]}},
+                                {"text": "Главное меню", "callback_data": "menu:home"},
+                            ],
                         ]
                     }
                     send_telegram_message(chat_id, text, kb)
@@ -445,6 +462,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/ai/gallery-copy": "gallery_copy",
             "/api/ai/parse-tz": "parse_tz",
             "/api/ai/transcribe": "transcribe",
+            "/api/ai/chat": "chat",
         }
         if path in ai_routes:
             if not self._check_auth():

@@ -49,7 +49,7 @@ export function App() {
         </svg>
         <div>
           <div className="text-xs font-semibold tracking-[0.14em] text-paper">FORMALAB PRO</div>
-          <div className="text-[10px] text-brass-bright">Studio · Telegram Serverless</div>
+          <div className="text-[10px] text-brass-bright">Studio · FORMALAB VPS</div>
         </div>
       </div>
       <button

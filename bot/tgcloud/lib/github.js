@@ -14,7 +14,9 @@ export async function getRepoSlug() {
 
 export async function getWorkerConfig() {
   const [url, token] = await kv.getMany(['config:worker_url', 'secret:worker_token']);
-  const cleanUrl = typeof url === 'string' && isValidHttpsUrl(url) ? url.trim().replace(/\/+$/, '') : '';
+  const rawUrl = typeof url === 'string' ? url.trim().replace(/\/+$/, '') : '';
+  const isLocal = /^http:\/\/127\.0\.0\.1(?::\d+)?$/i.test(rawUrl);
+  const cleanUrl = isValidHttpsUrl(rawUrl) || isLocal ? rawUrl : '';
   const cleanToken = typeof token === 'string' ? token.trim() : '';
   return { url: cleanUrl, token: cleanToken, configured: Boolean(cleanUrl && cleanToken) };
 }

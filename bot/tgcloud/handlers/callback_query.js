@@ -130,13 +130,13 @@ export default async function (cq) {
     return;
   }
 
-  if (data.startsWith('ai:voice_tz:')) {
+  if (data.startsWith('ai:voice_tz:') || data.startsWith('ai:chat_tz:')) {
     if (!canManageKp(role)) return;
-    const jobId = data.slice('ai:voice_tz:'.length);
+    const jobId = data.split(':').slice(2).join(':');
     const job = await fetchLocalAiJob(jobId);
-    const text = String(job?.result?.text || '').trim();
+    const text = String(job?.result?.original || job?.result?.text || '').trim();
     if (!text) {
-      await sendHtml(chatId, 'Не удалось получить текст расшифровки.');
+      await sendHtml(chatId, 'Не удалось получить исходный текст.');
       return;
     }
     await handleIncomingTzInput(chatId, tgId, { text });
