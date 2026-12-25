@@ -35,23 +35,19 @@ import { btn, cleanPlain, escHtml, isValidHttpsUrl, nowSec, webAppBtn } from '..
 import { getState, navRow, resetState, setState } from '../lib/nav.js';
 import { buildReplyMarkup, react, safeDelete, sendHtml } from '../lib/tg.js';
 
-export function getOwnerKeyboard() {
-  const rows = [
-    [{ text: 'Галерея сайта', style: 'primary' }, { text: 'Создать КП', style: 'primary' }],
-    [{ text: 'Прайс цеха' }, { text: 'Черновики' }],
-  ];
-  if (isValidHttpsUrl(WEBAPP_URL)) {
-    rows.push([{ text: 'FORMALAB Studio', web_app: { url: WEBAPP_URL }, style: 'success' }]);
-  }
-  return {
-    keyboard: rows,
-    resize_keyboard: true,
-    is_persistent: true,
-  };
-}
-
 export async function showOwnerHome(chatId, tgId, role) {
   await resetState(tgId);
+  // Remove any legacy persistent reply keyboard (old stuck bottom buttons) cleanly.
+  const rmMsg = await api.sendMessage({
+    chat_id: chatId,
+    text: 'Обновляю меню...',
+    reply_markup: { remove_keyboard: true },
+    disable_notification: true,
+  }).catch(() => null);
+  if (rmMsg?.message_id) {
+    await safeDelete(chatId, rmMsg.message_id);
+  }
+
   const status = await getIntegrationStatus();
   const statusLine = status.workerConfigured
     ? `● Сервер FORMALAB активен · AI: ${status.aiConfigured ? status.aiProvider : 'Qwen3.5 Vision + Whisper'}`
@@ -62,13 +58,11 @@ export async function showOwnerHome(chatId, tgId, role) {
     `<code>${escHtml(statusLine)}</code>\n\n` +
     `<b>Быстрые действия прямо в чате:</b>\n` +
     `• Напиши или надиктуй: <i>«кухня 10 м², 3 000 000, с монтажом»</i> — подгоню смету и соберу КП\n` +
+    `• Спроси цены: <i>«какие цены сейчас на дсп в москве?»</i> — пришлю Топ-5 с телефонами\n` +
     `• Скинь <b>фото или альбом</b> — соберу и выложу кейс на сайт\n` +
     `• Скинь <b>PDF / Excel / Word / фото ТЗ</b> — разберу в смету КП`;
 
   const rows = [];
-  if (isValidHttpsUrl(WEBAPP_URL)) {
-    rows.push([webAppBtn('Открыть FORMALAB Studio', WEBAPP_URL, 'success')]);
-  }
   const mainRow = [];
   if (canManageKp(role)) mainRow.push(btn('Новое КП', 'kp:new', 'primary'));
   if (canManageGallery(role)) mainRow.push(btn('Галерея сайта', 'gal:menu', 'primary'));
@@ -81,6 +75,10 @@ export async function showOwnerHome(chatId, tgId, role) {
   }
   subRow.push(btn('Черновики', 'menu:drafts'));
   rows.push(subRow);
+
+  if (isValidHttpsUrl(WEBAPP_URL)) {
+    rows.push([webAppBtn('FORMALAB Studio', WEBAPP_URL, 'primary')]);
+  }
 
   await sendHtml(chatId, html, buildReplyMarkup(rows));
 }
