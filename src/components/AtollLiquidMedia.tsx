@@ -346,8 +346,11 @@ export function AtollLiquidMedia({
         />
       ) : null}
       {caption ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-[linear-gradient(180deg,transparent_0%,rgba(7,7,6,0.88)_100%)] p-4 pt-10">
-          <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--color-brass-bright)]">
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-overlay p-4 pt-10"
+          style={{ backgroundImage: "var(--gradient-media-caption)" }}
+        >
+          <span className="text-xs font-normal text-brass-bright">
             {caption}
           </span>
         </div>

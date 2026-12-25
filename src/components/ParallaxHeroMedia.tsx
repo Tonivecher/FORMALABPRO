@@ -2,14 +2,33 @@ import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion
 import { useRef } from "react";
 
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { getImageDimensions } from "../lib/imageDimensions";
 
 interface ParallaxHeroMediaProps {
   image: string;
 }
 
+function HeroMediaScrim() {
+  return (
+    <>
+      <div
+        className="absolute inset-0"
+        style={{ backgroundImage: "var(--gradient-hero-vertical)" }}
+      />
+      <div
+        className="absolute inset-0"
+        style={{ backgroundImage: "var(--gradient-hero-horizontal)" }}
+      />
+    </>
+  );
+}
+
 export function ParallaxHeroMedia({ image }: ParallaxHeroMediaProps) {
   const shouldReduceMotion = useReducedMotion();
-  const isTouchLike = useMediaQuery("(hover: none), (pointer: coarse), (max-width: 767px)");
+  const isTouchLike = useMediaQuery(
+    "(hover: none), (pointer: coarse), (max-width: 767px)",
+  );
+  const dims = getImageDimensions(image);
 
   if (shouldReduceMotion || isTouchLike) {
     return (
@@ -18,15 +37,13 @@ export function ParallaxHeroMedia({ image }: ParallaxHeroMediaProps) {
           src={image}
           alt=""
           aria-hidden="true"
-          width={2048}
-          height={1280}
+          {...dims}
           loading="eager"
           decoding="async"
           fetchPriority="high"
           className="editorial-photo h-full w-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,7,6,0.34)_0%,rgba(7,7,6,0.52)_42%,rgba(7,7,6,0.94)_100%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,7,6,0.72)_0%,rgba(7,7,6,0.36)_58%,transparent_100%)]" />
+        <HeroMediaScrim />
       </div>
     );
   }
@@ -36,6 +53,7 @@ export function ParallaxHeroMedia({ image }: ParallaxHeroMediaProps) {
 
 function ParallaxHeroMediaMotion({ image }: ParallaxHeroMediaProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const dims = getImageDimensions(image);
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end start"],
@@ -50,16 +68,14 @@ function ParallaxHeroMediaMotion({ image }: ParallaxHeroMediaProps) {
         src={image}
         alt=""
         aria-hidden="true"
-        width={2048}
-        height={1280}
+        {...dims}
         loading="eager"
         decoding="async"
         fetchPriority="high"
         className="editorial-photo h-full w-full object-cover object-center"
         style={{ y, scale }}
       />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,7,6,0.34)_0%,rgba(7,7,6,0.52)_42%,rgba(7,7,6,0.94)_100%)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,7,6,0.72)_0%,rgba(7,7,6,0.36)_58%,transparent_100%)]" />
+      <HeroMediaScrim />
     </div>
   );
 }

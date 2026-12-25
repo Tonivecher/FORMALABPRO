@@ -15,25 +15,17 @@ export function FaqSection() {
   return (
     <section
       id="faq"
-      className="section-rule relative bg-[var(--color-black)] py-[var(--section-space)]"
+      className="section-rule relative bg-ink py-[var(--section-space)]"
     >
       <div className="page-grid grid grid-cols-12 gap-y-12 lg:gap-x-10">
-        <div className="col-span-12 self-start lg:col-span-4 lg:sticky lg:top-32 lg:h-fit">
-          <SectionReveal>
-            <p className="section-kicker">
-              <span className="font-editorial italic text-[var(--color-brass)] num-tabular">
-                09 /
-              </span>
-              <span>частые вопросы</span>
-            </p>
-          </SectionReveal>
+        <div className="col-span-12 self-start lg:sticky lg:top-32 lg:col-span-4 lg:h-fit">
           <EditorialHeading
             as="h2"
             lines={["Ответы на", "ключевые вопросы."]}
-            className="section-title max-w-[12ch]"
+            className="section-title max-w-[13ch]"
           />
           <SectionReveal>
-            <p className="mt-6 max-w-sm text-sm leading-8 text-[var(--color-muted)] md:text-base">
+            <p className="mt-6 max-w-[38ch] text-sm leading-7 text-muted md:text-base md:leading-8">
               Отвечаем на частые вопросы о рабочих чертежах КД, выборе материалов, сроках производства и монтаже на объекте.
             </p>
           </SectionReveal>
@@ -45,15 +37,14 @@ export function FaqSection() {
 
             return (
               <SectionReveal
-                key={index}
+                key={item.question}
                 delay={index * 0.025}
                 y={14}
                 className="relative border-b border-white/8 pb-3 last:border-b-0 last:pb-0"
               >
-                {/* Atoll Accordion Self-Drawing Accent Hairline */}
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-x-0 bottom-[-1px] h-px origin-left bg-[var(--color-brass)] transition-transform duration-700 ease-power4-out ${
+                  className={`pointer-events-none absolute inset-x-0 bottom-[-1px] h-px origin-left bg-brass transition-transform duration-700 ease-power4-out motion-reduce:transition-none ${
                     isOpen ? "scale-x-100" : "scale-x-0"
                   }`}
                 />
@@ -66,25 +57,20 @@ export function FaqSection() {
                   onClick={() => toggleIndex(index)}
                   className="group flex min-h-[48px] w-full items-start justify-between gap-4 py-4 text-left transition-colors duration-300"
                 >
-                  <div className="flex items-baseline gap-3.5 pr-3">
-                    <span className="font-editorial text-sm italic text-brass/70 num-tabular">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="font-display text-lg text-white transition-colors duration-300 group-hover:text-[var(--color-brass-bright)] md:text-xl">
-                      {item.question}
-                    </span>
-                  </div>
+                  <span className="pr-3 font-display text-lg text-paper transition-colors duration-300 group-hover:text-brass-bright md:text-xl">
+                    {item.question}
+                  </span>
 
                   <span
-                    className={`mt-1 flex-shrink-0 rounded border bg-[var(--color-graphite)] p-1.5 transition-colors duration-300 ${
+                    className={`mt-1 flex-shrink-0 rounded border bg-graphite p-1.5 transition-colors duration-300 ${
                       isOpen
-                        ? "border-brass/60 text-[var(--color-brass-bright)]"
-                        : "border-white/10 text-white/55 group-hover:border-white/25 group-hover:text-white"
+                        ? "border-brass/60 text-brass-bright"
+                        : "border-white/10 text-paper/60 group-hover:border-white/25 group-hover:text-paper"
                     }`}
                   >
                     <Plus
-                      className={`h-4 w-4 transform transition-transform duration-500 ease-power4-out ${
-                        isOpen ? "rotate-45 text-[var(--color-brass-bright)]" : ""
+                      className={`h-4 w-4 transform transition-transform duration-500 ease-power4-out motion-reduce:transition-none ${
+                        isOpen ? "rotate-45 text-brass-bright" : ""
                       }`}
                     />
                   </span>
@@ -102,7 +88,7 @@ export function FaqSection() {
                       transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
                       className="overflow-hidden"
                     >
-                      <p className="max-w-2xl pb-4 pl-8 pt-1 text-xs leading-7 text-white/64 md:text-sm">
+                      <p className="max-w-[62ch] pb-4 pt-1 text-sm leading-7 text-paper/70">
                         {item.answer}
                       </p>
                     </motion.div>

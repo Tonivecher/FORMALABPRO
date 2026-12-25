@@ -1,8 +1,8 @@
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-import { navItems, studioName } from "../data/siteContent";
+import { navItems, studioContacts, studioName } from "../data/siteContent";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useSmoothScroll } from "../hooks/useSmoothScroll";
 import { BrandMark, FormalabWordmark } from "./FormalabWordmark";
@@ -21,7 +21,11 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 24);
+      const y = window.scrollY;
+      setIsScrolled(y > 24);
+      if (y < 240) {
+        setActiveSection("");
+      }
     };
 
     handleScroll();
@@ -45,10 +49,13 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setActiveSection(entry.target.id);
-          }
+        if (window.scrollY < 240) {
+          setActiveSection("");
+          return;
+        }
+        const visible = entries.find((entry) => entry.isIntersecting);
+        if (visible) {
+          setActiveSection(visible.target.id);
         }
       },
       { rootMargin: "-28% 0px -55% 0px", threshold: 0 },
@@ -119,15 +126,20 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-[95] transition-[padding,background-color] duration-500 ease-power4-out ${
+        className={`fixed inset-x-0 top-0 z-header transition-[padding,background-color] duration-500 ease-power4-out ${
           isScrolled && !isMobileMenuOpen ? "py-2 md:py-2.5" : "py-3.5 md:py-4"
         }`}
       >
         <div className="page-grid">
           <div
+            style={
+              isScrolled || isMobileMenuOpen
+                ? { boxShadow: "var(--shadow-header)" }
+                : undefined
+            }
             className={`grid grid-cols-12 items-center gap-4 rounded-xl px-3.5 py-2.5 transition-[background-color,border-color,box-shadow] duration-500 ease-power4-out md:px-5 ${
               isScrolled || isMobileMenuOpen
-                ? "border border-white/11 bg-ink/84 shadow-[inset_0_1px_0_rgba(243,238,229,0.09),0_18px_44px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+                ? "border border-white/11 bg-ink/90 backdrop-blur-xl"
                 : "border border-transparent bg-transparent"
             }`}
           >
@@ -140,21 +152,21 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
                   scrollTo(0, { immediate: true });
                 }
               }}
-              className="group/brand col-span-8 z-50 flex min-h-[44px] min-w-0 items-center gap-3.5 text-left lg:col-span-4 xl:col-span-3"
+              className="group/brand col-span-8 z-content flex min-h-[44px] min-w-0 items-center gap-3.5 text-left lg:col-span-4 xl:col-span-3"
               aria-label={`${studioName}: столярная мастерская. Вернуться к началу`}
             >
               <BrandMark />
               <span className="flex min-w-0 flex-col items-start">
-                <span className="whitespace-nowrap text-[0.58rem] font-medium uppercase tracking-[0.28em] text-muted/80 transition-colors duration-300 group-hover/brand:text-[var(--color-brass-bright)]">
-                  столярная мастерская
+                <span className="whitespace-nowrap text-[11px] font-normal text-muted/85 transition-colors duration-300 group-hover/brand:text-brass-bright">
+                  Столярная мастерская
                 </span>
-                <FormalabWordmark className="mt-1.5" />
+                <FormalabWordmark className="mt-1" />
               </span>
             </a>
 
             <nav
               aria-label="Основная навигация"
-              className="hidden items-center justify-center gap-4 lg:col-span-5 lg:flex xl:col-span-6 xl:gap-7"
+              className="hidden items-center justify-center gap-5 lg:col-span-5 lg:flex xl:col-span-6 xl:gap-7"
             >
               {navItems.map((item) => {
                 const href = `${homePrefix}#${item.id}`;
@@ -169,16 +181,16 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
                         scrollTo(`#${item.id}`, { offset: -84 });
                       }
                     }}
-                    className={`group/nav relative inline-flex min-h-[44px] items-center whitespace-nowrap px-1.5 text-[0.71rem] font-medium uppercase tracking-[0.21em] transition-colors duration-300 ${
+                    className={`group/nav relative inline-flex min-h-[44px] items-center whitespace-nowrap px-1.5 text-[0.875rem] font-normal transition-colors duration-300 ${
                       isCurrent
-                        ? "text-[var(--color-brass-bright)]"
-                        : "text-white/66 hover:text-white"
+                        ? "text-brass-bright"
+                        : "text-paper/72 hover:text-paper"
                     }`}
                   >
                     <LinkLadder text={item.label} />
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute inset-x-1.5 bottom-2 h-px origin-left bg-[var(--color-brass)] transition-transform duration-500 ease-power4-out ${
+                      className={`pointer-events-none absolute inset-x-1.5 bottom-2 h-px origin-left bg-brass transition-transform duration-500 ease-power4-out ${
                         isCurrent
                           ? "scale-x-100"
                           : "scale-x-0 group-hover/nav:scale-x-100"
@@ -189,7 +201,7 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
               })}
             </nav>
 
-            <div className="col-span-4 z-50 flex justify-end lg:col-span-3">
+            <div className="col-span-4 z-content flex justify-end lg:col-span-3">
               <div className="hidden lg:flex">
                 <MagneticButton
                   type="button"
@@ -200,13 +212,9 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
                     }
                     scrollTo("#contact", { offset: -72 });
                   }}
-                  className="min-h-[2.85rem] whitespace-nowrap px-5 xl:px-6"
+                  className="min-h-[2.85rem] px-5 py-2.5 xl:px-6"
                 >
-                  <LinkLadder text="Обсудить" />
-                  <ArrowUpRight
-                    className="h-4 w-4 text-[var(--color-walnut)]"
-                    strokeWidth={1.8}
-                  />
+                  <LinkLadder text="Обсудить проект" />
                 </MagneticButton>
               </div>
 
@@ -214,7 +222,7 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
                 ref={menuButtonRef}
                 type="button"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white transition-[transform,border-color,color] duration-300 hover:border-brass/50 active:scale-95 lg:hidden"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-paper transition-[transform,border-color,color] duration-300 hover:border-brass/50 active:scale-95 lg:hidden"
                 aria-label={isMobileMenuOpen ? "Закрыть меню" : "Открыть меню"}
                 aria-controls={mobileMenuId}
                 aria-expanded={isMobileMenuOpen}
@@ -242,13 +250,11 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.28 }}
-            className="fixed inset-0 z-[90] flex flex-col justify-between bg-ink/98 p-6 pb-8 pt-28 backdrop-blur-2xl lg:hidden"
+            className="fixed inset-0 z-drawer flex flex-col justify-between bg-ink/98 p-6 pb-8 pt-28 backdrop-blur-2xl lg:hidden"
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-4 text-[10px] uppercase tracking-[0.22em] text-white/45 num-tabular">
-              <span>55°42&apos;N 37°52&apos;E · Москва</span>
-              <span className="text-[var(--color-brass)]">
-                ул. Златоустовская, 15А
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4 text-xs text-paper/60 num-tabular">
+              <span>{studioContacts.location}</span>
+              <span className="text-brass-bright">{studioContacts.coordinatesDms}</span>
             </div>
 
             <nav
@@ -267,25 +273,17 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
                       scrollTo(`#${item.id}`, { offset: -80 });
                     }
                   }}
-                  className="flex items-baseline justify-between border-b border-white/8 pb-3.5 text-left font-editorial text-[2.15rem] font-light leading-none tracking-editorial text-white/86 transition-colors duration-300 hover:text-[var(--color-brass-bright)] active:text-[var(--color-brass)]"
+                  className="border-b border-white/8 pb-3.5 text-left font-editorial text-[2.1rem] font-light leading-none tracking-editorial text-paper/90 transition-colors duration-300 hover:text-brass-bright active:text-brass"
                 >
-                  <span>{item.label}</span>
-                  <span className="font-sans text-[11px] font-medium tracking-[0.24em] text-brass/80 num-tabular">
-                    0{index + 1}
-                  </span>
+                  {item.label}
                 </a>
               ))}
             </nav>
 
-            <div className="space-y-5 border-t border-white/10 pt-5">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--color-brass)]">
-                  АРХИТЕКТУРНОЕ СТОЛЯРНОЕ ПРОИЗВОДСТВО
-                </span>
-                <span className="text-xs leading-relaxed text-[var(--color-muted)]">
-                  Проектирование КД, ЧПУ-цех и чистый монтаж в одном контуре.
-                </span>
-              </div>
+            <div className="space-y-4 border-t border-white/10 pt-5">
+              <p className="text-xs leading-relaxed text-muted">
+                Проектирование КД, ЧПУ-цех и чистый монтаж в одном контуре.
+              </p>
 
               <button
                 type="button"
@@ -297,13 +295,9 @@ export function SiteHeader({ homePrefix = "" }: { homePrefix?: string }) {
                   }
                   scrollTo("#contact", { offset: -72 });
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--color-brass)] px-6 py-4 text-xs font-bold uppercase tracking-[0.22em] text-[var(--color-black)] transition-[transform,background-color] duration-200 hover:bg-[var(--color-brass-bright)] active:scale-[0.97]"
+                className="flex min-h-[48px] w-full items-center justify-center whitespace-nowrap rounded-full bg-brass px-6 py-3.5 text-sm font-semibold text-ink transition-[transform,background-color] duration-200 hover:bg-brass-bright active:scale-[0.97]"
               >
                 Обсудить проект
-                <ArrowUpRight
-                  className="h-4 w-4 text-[var(--color-black)]"
-                  strokeWidth={2}
-                />
               </button>
             </div>
           </motion.div>

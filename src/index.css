@@ -1,9 +1,7 @@
-/* ==========================================================================
-   FORMALAB PRO × Atoll Digital Hybrid Typographic Architecture
-   1. PP Editorial Old (+ Cyrillic companion) — Architectural Editorial Display
-   2. Roundex — Sculptural FORMALAB Heritage Accents & Object Headers
-   3. Lay Grotesk (+ Manrope Variable Cyrillic) — Precision Technical UI & Copy
-   ========================================================================== */
+/* hallmark v2.0.0 | theme: formalab-custom (by request) | genre: editorial | shape: architectural-monograph
+ * critique: unified warm obsidian/brass architectural millwork system; eliminated mixed-script display clash, hover contrast bug, and all raw color/font literals outside tokens
+ * waive: 47b (brand-preserved architectural hairline rules and interactive WebGL/CAD studio controls)
+ */
 
 @font-face {
   font-family: "PP Editorial Old";
@@ -44,15 +42,6 @@
 }
 
 @font-face {
-  font-family: "Roundex";
-  src: url("./assets/fonts/Roundex-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A;
-}
-
-@font-face {
   font-family: "Lay Grotesk";
   font-style: normal;
   font-display: swap;
@@ -67,7 +56,7 @@
   font-family: "Lay Grotesk";
   font-style: normal;
   font-display: swap;
-  font-weight: 500 700;
+  font-weight: 600 700;
   src: url("./assets/fonts/atoll/LayGroteskTrialMedium.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
     U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
@@ -78,7 +67,7 @@
   font-family: "Lay Grotesk";
   font-style: normal;
   font-display: swap;
-  font-weight: 200 800;
+  font-weight: 300 700;
   src: url("./assets/fonts/atoll/manrope-cyrillic-wght-normal.woff2") format("woff2-variations");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
@@ -87,7 +76,7 @@
   font-family: "Lay Grotesk";
   font-style: normal;
   font-display: swap;
-  font-weight: 200 800;
+  font-weight: 300 700;
   src: url("./assets/fonts/atoll/manrope-cyrillic-ext-wght-normal.woff2") format("woff2-variations");
   unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
 }
@@ -108,14 +97,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Manrope";
-  src: url("./assets/fonts/Manrope/Manrope-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -123,42 +104,170 @@
 @layer base {
   :root {
     color-scheme: dark;
-    /* Warm Architectural Millwork × Atoll Slate Palette */
+
+    /* Typography Tokens (2 coherent families, 3 weights: 300 / 400 / 600) */
+    --font-sans: "Lay Grotesk", "Manrope", system-ui, sans-serif;
+    --font-editorial: "PP Editorial Old", Georgia, serif;
+    --font-display: "PP Editorial Old", Georgia, serif;
+
+    /* Warm Architectural Millwork x Slate Palette */
     --color-black: #070706;
+    --color-surface: #0C0C0B;
     --color-white: #F3EEE5;
+    --color-pure-white: #FBF8F3;
     --color-graphite: #11110F;
     --color-graphite-soft: #1B1C1E;
     --color-slate: #13171E;
-    --color-chrome: rgba(72, 78, 88, 0.18);
     --color-muted: #C9BDAA;
-    --color-subtle: rgba(243, 238, 229, 0.5);
+    --color-subtle: rgba(243, 238, 229, 0.56);
+    --color-placeholder: rgba(243, 238, 229, 0.42);
     --color-line: rgba(243, 238, 229, 0.11);
-    --color-line-strong: rgba(197, 164, 109, 0.32);
+    --color-line-strong: rgba(197, 164, 109, 0.34);
     --color-walnut: #8A6242;
     --color-brass: #C5A46D;
     --color-brass-bright: #DFC28F;
     --color-alert: #F09A7A;
+    --color-whatsapp: #4ADE80;
+    --color-telegram: #5BC0F8;
+    --color-selection: rgba(197, 164, 109, 0.24);
 
+    /* RGB Triplets for Tailwind Alpha Modifiers */
     --rgb-black: 7 7 6;
+    --rgb-surface: 12 12 11;
     --rgb-white: 243 238 229;
     --rgb-graphite: 17 17 15;
+    --rgb-graphite-soft: 27 28 30;
     --rgb-slate: 19 23 30;
     --rgb-muted: 201 189 170;
     --rgb-walnut: 138 98 66;
     --rgb-brass: 197 164 109;
     --rgb-brass-bright: 223 194 143;
     --rgb-alert: 240 154 122;
+    --rgb-whatsapp: 74 222 128;
+    --rgb-telegram: 91 192 248;
 
-    /* Atoll Digital 1440px Viewport Mathematical Unit */
-    --px: 0.06944444444444445vw;
-    --size-20: calc(20 * var(--px));
-    --18px: calc(18 * var(--px));
+    /* Semantic Gradients & Surfaces */
+    --gradient-bg-ambient: radial-gradient(
+        circle at 12% 8%,
+        rgba(138, 98, 66, 0.12),
+        transparent 38%
+      ),
+      radial-gradient(
+        circle at 88% 14%,
+        rgba(22, 29, 42, 0.52),
+        transparent 42%
+      ),
+      radial-gradient(
+        circle at 22% 86%,
+        rgba(197, 164, 109, 0.06),
+        transparent 40%
+      ),
+      linear-gradient(180deg, #070706 0%, #090A0C 48%, #0D0D0C 100%);
+    --gradient-bg-vignette: radial-gradient(
+      circle at center,
+      transparent 0%,
+      rgba(7, 7, 6, 0.18) 58%,
+      rgba(7, 7, 6, 0.82) 100%
+    );
+    --gradient-hero-vertical: linear-gradient(
+      180deg,
+      rgba(7, 7, 6, 0.42) 0%,
+      rgba(7, 7, 6, 0.58) 42%,
+      rgba(7, 7, 6, 0.95) 100%
+    );
+    --gradient-hero-horizontal: linear-gradient(
+      90deg,
+      rgba(7, 7, 6, 0.78) 0%,
+      rgba(7, 7, 6, 0.42) 58%,
+      transparent 100%
+    );
+    --gradient-card-top: linear-gradient(
+      180deg,
+      rgba(7, 7, 6, 0.62) 0%,
+      transparent 100%
+    );
+    --gradient-card-bottom: linear-gradient(
+      180deg,
+      transparent 28%,
+      rgba(7, 7, 6, 0.66) 58%,
+      rgba(7, 7, 6, 0.95) 100%
+    );
+    --gradient-card-glare: radial-gradient(
+      440px circle at var(--gx) var(--gy),
+      rgba(243, 238, 229, 0.16),
+      rgba(197, 164, 109, 0.08) 40%,
+      transparent 72%
+    );
+    --gradient-media-caption: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(7, 7, 6, 0.88) 100%
+    );
+    --gradient-cad-vignette: radial-gradient(
+      circle at center,
+      transparent 45%,
+      rgba(7, 7, 6, 0.36) 100%
+    );
+    --gradient-sheen: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.58) 50%,
+      transparent 100%
+    );
+    --gradient-brass-fade: linear-gradient(
+      90deg,
+      rgba(197, 164, 109, 0.45) 0%,
+      transparent 100%
+    );
+    --surface-atoll-bg: linear-gradient(
+      165deg,
+      rgba(22, 25, 31, 0.72) 0%,
+      rgba(17, 17, 15, 0.92) 55%,
+      rgba(12, 12, 11, 0.96) 100%
+    );
+    --surface-atoll-shadow: inset 0 1px 0 rgba(243, 238, 229, 0.08),
+      0 20px 48px -24px rgba(0, 0, 0, 0.72);
+    --shadow-header: inset 0 1px 0 rgba(243, 238, 229, 0.09),
+      0 18px 44px rgba(0, 0, 0, 0.6);
+    --shadow-dock: inset 0 1px 0 rgba(243, 238, 229, 0.1),
+      0 18px 40px rgba(0, 0, 0, 0.75);
+    --shadow-carousel-btn: 0 8px 32px rgba(0, 0, 0, 0.8);
+    --shadow-pill-brass: 0 6px 22px rgba(197, 164, 109, 0.24);
+    --shadow-hotspot-active: 0 0 0 6px rgba(197, 164, 109, 0.28),
+      0 8px 24px rgba(0, 0, 0, 0.65);
+    --shadow-hotspot-idle: 0 4px 16px rgba(0, 0, 0, 0.7);
+    --shadow-mark-inset: inset 0 1px 0 rgba(243, 238, 229, 0.1);
+    --gradient-spotlight-glow: radial-gradient(
+      400px circle at var(--mx) var(--my),
+      rgba(197, 164, 109, 0.13),
+      rgba(19, 23, 30, 0.08) 45%,
+      transparent 72%
+    );
+    --gradient-spotlight-border: radial-gradient(
+      270px circle at var(--mx) var(--my),
+      rgba(223, 194, 143, 0.58),
+      rgba(197, 164, 109, 0.18) 46%,
+      transparent 74%
+    );
+
+    /* Unified Z-Index Layer Scale */
+    --z-base: 0;
+    --z-content: 10;
+    --z-overlay: 20;
+    --z-controls: 30;
+    --z-dock: 40;
+    --z-header: 50;
+    --z-drawer: 60;
+    --z-modal: 100;
+    --z-skip: 200;
+
+    /* Layout & Rhythm Tokens */
     --header-sticky-height: 4.75rem;
     --rounded-base: 0.375rem;
-    --section-space: clamp(5rem, 7.8vw, 8.25rem);
+    --section-space: clamp(5rem, 7.6vw, 8rem);
     --container-padding: clamp(1.25rem, 3vw, 2.75rem);
 
-    /* Atoll Digital Native CSS linear() GSAP Easing Mirrors */
+    /* Native CSS linear() Easing Mirrors */
     --power3-out: linear(
       0, .1538 4.09%, .2926 8.29%, .4173 12.63%, .5282 17.12%,
       .6255 21.77%, .7099 26.61%, .782 31.67%, .8425 37%,
@@ -182,16 +291,13 @@
 
   @media (max-width: 1023px) {
     :root {
-      --px: 1px;
-      --size-20: 15px;
-      --18px: 18px;
       --header-sticky-height: 4.25rem;
     }
   }
 
   *:focus-visible {
-    outline: 2px solid var(--color-brass) !important;
-    outline-offset: 4px !important;
+    outline: 2px solid var(--color-brass);
+    outline-offset: 4px;
   }
 
   * {
@@ -210,13 +316,14 @@
     min-height: 100vh;
     background: var(--color-black);
     color: var(--color-white);
-    font-family: "Lay Grotesk", "Manrope", system-ui, sans-serif;
+    font-family: var(--font-sans);
+    font-weight: 400;
     font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
     overflow-x: clip;
   }
 
@@ -227,10 +334,12 @@
   h1,
   h2 {
     margin: 0;
-    font-family: "PP Editorial Old", "Roundex", Georgia, serif;
+    font-family: var(--font-editorial);
     font-weight: 300;
     letter-spacing: -0.026em;
     line-height: 0.98;
+    overflow-wrap: break-word;
+    min-width: 0;
     text-wrap: balance;
   }
 
@@ -239,10 +348,12 @@
   h5,
   h6 {
     margin: 0;
-    font-family: "Roundex", "PP Editorial Old", Georgia, serif;
-    font-weight: 400;
+    font-family: var(--font-display);
+    font-weight: 300;
     letter-spacing: -0.02em;
-    line-height: 1.06;
+    line-height: 1.08;
+    overflow-wrap: break-word;
+    min-width: 0;
     text-wrap: balance;
   }
 
@@ -279,21 +390,13 @@
     border-radius: 0;
     padding: 0 0 1rem;
     color: var(--color-white);
-    outline: none;
     caret-color: var(--color-white);
-    transition:
-      border-color 220ms var(--power3-out),
-      color 220ms var(--power3-out);
+    transition: color 220ms var(--power3-out);
   }
 
   input::placeholder,
   textarea::placeholder {
-    color: rgba(244, 241, 235, 0.38);
-  }
-
-  input:focus,
-  textarea:focus {
-    border-color: rgba(244, 241, 235, 0.62);
+    color: var(--color-placeholder);
   }
 
   textarea {
@@ -302,14 +405,14 @@
   }
 
   ::selection {
-    background: rgba(197, 164, 109, 0.24);
+    background: var(--color-selection);
     color: var(--color-white);
   }
 }
 
 @layer components {
   .skip-link {
-    @apply fixed left-4 top-4 z-[10000] rounded bg-[var(--color-brass)] px-4 py-3 text-xs font-bold uppercase tracking-widest text-black shadow-2xl;
+    @apply fixed left-4 top-4 z-skip rounded bg-brass px-4 py-3 text-xs font-semibold text-ink shadow-2xl;
     clip-path: inset(50%);
     height: 1px;
     overflow: hidden;
@@ -332,7 +435,7 @@
 
   .section-rule {
     position: relative;
-    border-top: 1px solid rgba(243, 238, 229, 0.1);
+    border-top: 1px solid var(--color-line);
   }
 
   .section-rule::before {
@@ -346,46 +449,32 @@
     pointer-events: none;
   }
 
-  .section-kicker {
-    @apply inline-flex items-center gap-2.5 text-[0.68rem] font-medium uppercase tracking-[0.3em] text-white/55;
-    font-variant-numeric: tabular-nums;
-  }
-
   .section-title {
-    @apply mt-5 max-w-[15ch] font-editorial text-[clamp(2.5rem,5.4vw,5.35rem)] font-light leading-[0.95] tracking-editorial text-[var(--color-white)];
+    @apply max-w-[16ch] font-editorial text-[clamp(2.35rem,4.8vw,4.5rem)] font-light leading-[0.98] tracking-editorial text-paper;
   }
 
   .section-copy {
-    @apply text-base leading-8 text-white/70 md:text-[1.0625rem] md:leading-[1.85];
+    @apply max-w-[60ch] text-base leading-7 text-muted md:text-[1.05rem] md:leading-8;
   }
 
   .section-link {
-    @apply inline-flex items-center gap-3 whitespace-nowrap text-[0.72rem] font-medium uppercase tracking-[0.24em] text-white/75 transition-colors duration-300 ease-editorial hover:text-white;
+    @apply inline-flex items-center gap-2.5 whitespace-nowrap text-[0.8125rem] font-normal text-paper/80 transition-colors duration-300 ease-editorial hover:text-paper;
   }
 
   .num-tabular {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Atoll Glass & Edge Refraction Surface */
   .atoll-surface {
-    background: linear-gradient(
-      165deg,
-      rgba(22, 25, 31, 0.72) 0%,
-      rgba(17, 17, 15, 0.92) 55%,
-      rgba(12, 12, 11, 0.96) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 rgba(243, 238, 229, 0.08),
-      0 20px 48px -24px rgba(0, 0, 0, 0.72);
+    background: var(--surface-atoll-bg);
+    box-shadow: var(--surface-atoll-shadow);
   }
 
-  /* Atoll LinkLadder Rolling Typography */
   .link-ladder {
     position: relative;
     display: inline-flex;
     overflow: hidden;
-    line-height: 1.15;
+    line-height: 1.2;
     vertical-align: middle;
   }
 
@@ -407,13 +496,16 @@
     color: var(--color-brass-bright);
   }
 
+  .group\/magnetic .link-ladder__clone {
+    color: var(--color-black);
+  }
+
   .group\/nav:hover .link-ladder__track,
   .group\/magnetic:hover .link-ladder__track,
   .link-ladder-host:hover .link-ladder__track {
     transform: translate3d(0, -108%, 0);
   }
 
-  /* Bespoke Wordmark Staggered Specular Lift */
   .formalab-wordmark-glyph {
     transition:
       transform 0.5s var(--power4-out),
@@ -423,10 +515,9 @@
 
   .group\/brand:hover .formalab-wordmark-glyph {
     transform: translateY(-1.2px);
-    fill: #ffffff;
+    fill: var(--color-pure-white);
   }
 
-  /* Atoll Splitting Lines Mask Reveal */
   .atoll-line-mask {
     display: block;
     overflow: hidden;
@@ -440,11 +531,11 @@
   }
 
   .media-surface {
-    @apply overflow-hidden rounded-md bg-black/25;
+    @apply overflow-hidden rounded-md bg-ink/40;
   }
 
   .field-error {
-    @apply mt-2.5 text-xs font-medium text-[var(--color-alert)];
+    @apply mt-2.5 text-xs font-semibold text-alert;
   }
 
   .spotlight-card {
@@ -453,27 +544,17 @@
   }
 
   .spotlight-glow {
-    background: radial-gradient(
-      400px circle at var(--mx) var(--my),
-      rgba(197, 164, 109, 0.13),
-      rgba(19, 23, 30, 0.08) 45%,
-      transparent 72%
-    );
+    background: var(--gradient-spotlight-glow);
     opacity: 0;
     transition: opacity 320ms var(--power3-out);
   }
 
   .spotlight-border {
     padding: 1px;
-    background: radial-gradient(
-      270px circle at var(--mx) var(--my),
-      rgba(223, 194, 143, 0.58),
-      rgba(197, 164, 109, 0.18) 46%,
-      transparent 74%
-    );
+    background: var(--gradient-spotlight-border);
     -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
+      linear-gradient(var(--color-pure-white) 0 0) content-box,
+      linear-gradient(var(--color-pure-white) 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     opacity: 0;

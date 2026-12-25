@@ -16,6 +16,38 @@ export interface MaterialFeature {
   alt: string;
 }
 
+export interface MaterialNode {
+  title: string;
+  spec: string;
+  description: string;
+}
+
+export interface TrustPoint {
+  title: string;
+  tag: string;
+  description: string;
+}
+
+export interface CadHotspot {
+  id: number;
+  code: string;
+  title: string;
+  shortLabel: string;
+  tolerance: string;
+  description: string;
+  xPercent: number;
+  yPercent: number;
+  showJointCrossSection?: boolean;
+  jointCaption?: string;
+}
+
+export interface CadMedia {
+  mainImage: string;
+  mainAlt: string;
+  jointImage: string;
+  jointAlt: string;
+}
+
 export type GallerySpan = "feature" | "portrait" | "landscape" | "square";
 
 export interface GallerySlide {
@@ -42,6 +74,8 @@ export interface GalleryItem {
 export interface AudienceSegment {
   id: string;
   title: string;
+  actionLabel: string;
+  projectType: "private" | "horeca" | "retail" | "other";
   description: string;
   image: string;
   alt: string;
@@ -54,6 +88,7 @@ export interface CapabilityItem {
   description: string;
   materials: string;
   tasks: string[];
+  landingSlug: string;
 }
 
 export interface ProcessStep {
@@ -63,19 +98,34 @@ export interface ProcessStep {
   description: string;
 }
 
+export interface ProcessPhase {
+  id: string;
+  milestone: string;
+  range: string;
+  title: string;
+  steps: ProcessStep[];
+}
+
 export interface FaqItem {
   question: string;
   answer: string;
 }
 
 export interface StudioContacts {
+  siteUrl: string;
   email: string;
   phone: string;
   phoneRaw: string;
   director: string;
+  directorShort: string;
+  directorFirstName: string;
+  directorFirstNameDative: string;
   directorTranslit: string;
+  city: string;
+  streetShort: string;
   location: string;
   address: string;
+  coordinatesDms: string;
   coordinates: {
     latitude: number;
     longitude: number;

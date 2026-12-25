@@ -44,8 +44,9 @@ export function BrandMark({
   return (
     <span
       aria-hidden="true"
+      style={{ boxShadow: "var(--shadow-mark-inset)" }}
       className={cn(
-        "relative inline-flex flex-shrink-0 items-center justify-center rounded-lg border border-white/14 bg-[#0c0e12] shadow-[inset_0_1px_0_rgba(243,238,229,0.1)] transition-colors duration-300 group-hover/brand:border-brass/65",
+        "relative inline-flex flex-shrink-0 items-center justify-center rounded-lg border border-white/14 bg-surface transition-colors duration-300 group-hover/brand:border-brass/65",
         className,
       )}
     >
@@ -61,7 +62,7 @@ export function BrandMark({
         />
         <path
           d="M180 124L208 96V192L192 208H96L124 180H180V124Z"
-          className="fill-[var(--color-brass)] transition-[transform,fill] duration-500 ease-power4-out group-hover/brand:-translate-x-[4px] group-hover/brand:-translate-y-[4px] group-hover/brand:fill-[var(--color-brass-bright)]"
+          className="fill-brass transition-[transform,fill] duration-500 ease-power4-out group-hover/brand:-translate-x-[4px] group-hover/brand:-translate-y-[4px] group-hover/brand:fill-brass-bright"
         />
       </svg>
     </span>
@@ -73,10 +74,6 @@ interface FormalabWordmarkProps {
   svgClassName?: string;
 }
 
-/**
- * Bespoke 45-degree Mitered Architectural Wordmark for FORMALAB PRO.
- * Constructed on the same 45° joinery grid as the F/L monogram with an accessible sr-only label.
- */
 export function FormalabWordmark({
   className,
   svgClassName = "h-[1.05rem] sm:h-[1.18rem] xl:h-[1.3rem] w-auto",
@@ -110,7 +107,6 @@ export function FormalabWordmark({
           ))}
         </g>
 
-        {/* Mitered Brass PRO Plate */}
         <g transform="translate(216, 2)">
           <path
             d="M4 0H49V17.5L45 21.5H0V4L4 0Z"

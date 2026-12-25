@@ -1,136 +1,93 @@
-import { ShieldAlert, Compass, Settings, CheckCircle2 } from "lucide-react";
 import {
-  materialFeatures,
-  philosophyCopy,
   atmosphereImage,
+  materialEyebrowLabels,
+  materialFeatures,
+  materialNodes,
+  philosophyCopy,
 } from "../../data/siteContent";
+import { getImageDimensions } from "../../lib/imageDimensions";
 import { AtollLiquidMedia } from "../AtollLiquidMedia";
 import { EditorialHeading } from "../EditorialHeading";
 import { SectionReveal } from "../SectionReveal";
 import { SpotlightCard } from "../SpotlightCard";
 
-const eyebrowLabels: Record<string, string> = {
-  wood: "шпон и массив",
-  metal: "сталь и латунь",
-  composite: "камень и композиты",
-};
-
 export function MaterialsSection() {
-  const customNodes = [
-    {
-      icon: <Compass className="h-5 w-5 text-[var(--color-brass)]" />,
-      title: "Чистые стыки и зазоры",
-      description:
-        "Ведем раскрой на ЧПУ с допуском 0.5 мм. Стыкуем дерево, камень и металл с технологическим зазором 1–1.5 мм без видимого крепежа.",
-    },
-    {
-      icon: <Settings className="h-5 w-5 text-[var(--color-brass)]" />,
-      title: "Радиусные детали и кромки",
-      description:
-        "Выполняем гнутоклееные фасады и 3D-фрезеровку. Кромки шпонированных деталей доводим и шлифуем вручную перед грунтованием.",
-    },
-    {
-      icon: <ShieldAlert className="h-5 w-5 text-[var(--color-brass)]" />,
-      title: "Нагрузочная выносливость",
-      description:
-        "Рассчитываем жесткость каркаса и узлов под коммерческий трафик. Направляющие и петли рассчитаны на 100 000 циклов открываний.",
-    },
-    {
-      icon: <CheckCircle2 className="h-5 w-5 text-[var(--color-brass)]" />,
-      title: "Контроль оттенка и рисунка",
-      description:
-        "Делаем сквозной подбор листов шпона из одной пачки (кноля) на весь объект. Сводим тон и направление волокна между стеновыми панелями и фасадами.",
-    },
-  ];
+  const leadDims = getImageDimensions(materialFeatures[0].image);
+  const metalDims = getImageDimensions(materialFeatures[1].image);
+  const atmoDims = getImageDimensions(atmosphereImage.src);
 
   return (
     <section
       id="materials"
-      className="section-rule relative bg-[var(--color-black)] py-[var(--section-space)]"
+      className="section-rule relative bg-ink py-[var(--section-space)]"
     >
       <div className="page-grid grid grid-cols-12 gap-y-12 lg:gap-x-10">
-        <div className="col-span-12 lg:col-span-5">
-          <SectionReveal>
-            <p className="section-kicker">
-              <span className="font-editorial italic text-[var(--color-brass)] num-tabular">
-                05 /
-              </span>
-              <span>материалы и инженерия узлов</span>
-            </p>
-          </SectionReveal>
+        <div className="col-span-12 lg:col-span-6">
           <EditorialHeading
             as="h2"
             lines={["Форма держится на", "дисциплине деталей."]}
-            className="section-title max-w-[13ch]"
+            className="section-title max-w-[18ch]"
           />
-          <SectionReveal className="mt-8 space-y-6">
-            {philosophyCopy.map((paragraph, index) => (
-              <p
-                key={index}
-                className="section-copy max-w-xl text-[var(--color-muted)]"
-              >
+          <SectionReveal className="mt-8 space-y-5">
+            {philosophyCopy.map((paragraph) => (
+              <p key={paragraph} className="section-copy">
                 {paragraph}
               </p>
             ))}
           </SectionReveal>
         </div>
 
-        <SectionReveal className="col-span-12 lg:col-span-7" delay={0.08}>
-          <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]">
+        <SectionReveal className="col-span-12 lg:col-span-6" delay={0.08}>
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.95fr)]">
             <AtollLiquidMedia
               src={materialFeatures[0].image}
               alt={materialFeatures[0].alt}
-              width={1024}
-              height={1024}
+              width={leadDims.width ?? 1024}
+              height={leadDims.height ?? 1024}
               caption="Подбор шпона и массива"
               className="aspect-[4/3] md:aspect-auto"
-              imgClassName="min-h-[26rem]"
+              imgClassName="min-h-[24rem]"
             />
 
             <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1">
               <AtollLiquidMedia
                 src={materialFeatures[1].image}
                 alt={materialFeatures[1].alt}
-                width={896}
-                height={1280}
+                width={metalDims.width ?? 896}
+                height={metalDims.height ?? 1280}
                 caption="Несущая сталь и латунь"
                 className="aspect-video md:aspect-auto"
-                imgClassName="min-h-[12.5rem]"
+                imgClassName="min-h-[11.5rem]"
               />
               <AtollLiquidMedia
                 src={atmosphereImage.src}
                 alt={atmosphereImage.alt}
-                width={1200}
-                height={900}
+                width={atmoDims.width ?? 1200}
+                height={atmoDims.height ?? 900}
                 caption="Световые линии и камень"
                 className="aspect-video md:aspect-auto"
-                imgClassName="min-h-[12.5rem]"
+                imgClassName="min-h-[11.5rem]"
               />
             </div>
           </div>
         </SectionReveal>
 
-        <div className="col-span-12 mt-6 grid gap-6 border-t border-white/10 pt-12 sm:grid-cols-2 lg:grid-cols-4">
-          {customNodes.map((node, index) => (
+        <div className="col-span-12 mt-4 grid gap-6 border-t border-white/10 pt-12 sm:grid-cols-2 lg:grid-cols-4">
+          {materialNodes.map((node, index) => (
             <SectionReveal
               key={node.title}
               delay={0.06 * index}
               className="h-full"
             >
-              <SpotlightCard className="atoll-surface group h-full rounded-lg border border-white/10 p-5 transition-colors duration-300 hover:border-brass/35 md:p-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="w-fit rounded border border-white/10 bg-black/45 p-2.5">
-                      {node.icon}
-                    </div>
-                    <span className="font-editorial text-sm italic text-brass/65 num-tabular">
-                      0{index + 1}
-                    </span>
-                  </div>
-                  <h3 className="font-display text-lg font-medium tracking-tight text-white transition-colors duration-300 group-hover:text-[var(--color-brass-bright)]">
+              <SpotlightCard className="atoll-surface group h-full rounded-lg border border-white/10 p-6 transition-colors duration-300 hover:border-brass/35">
+                <div className="space-y-3.5">
+                  <p className="border-b border-white/8 pb-3 text-xs font-semibold text-brass">
+                    {node.spec}
+                  </p>
+                  <h3 className="font-display text-xl tracking-display text-paper transition-colors duration-300 group-hover:text-brass-bright">
                     {node.title}
                   </h3>
-                  <p className="text-xs leading-6 text-white/60 md:text-sm">
+                  <p className="text-sm leading-6 text-paper/68">
                     {node.description}
                   </p>
                 </div>
@@ -139,20 +96,20 @@ export function MaterialsSection() {
           ))}
         </div>
 
-        <div className="col-span-12 mt-6 grid gap-10 border-t border-white/8 pt-10 lg:grid-cols-3">
+        <div className="col-span-12 mt-4 grid gap-10 border-t border-white/8 pt-10 lg:grid-cols-3">
           {materialFeatures.map((feature, index) => (
             <SectionReveal
               key={feature.title}
               delay={0.08 * index}
-              className="pt-2"
+              className="pt-1"
             >
-              <p className="section-kicker text-[var(--color-brass)]">
-                {eyebrowLabels[feature.eyebrow] ?? feature.eyebrow}
+              <p className="text-xs font-semibold text-brass">
+                {materialEyebrowLabels[feature.eyebrow] ?? feature.eyebrow}
               </p>
-              <h3 className="mt-4 max-w-[15ch] font-editorial text-[clamp(1.65rem,2.6vw,2.35rem)] font-light leading-[1.02] tracking-editorial text-white">
+              <h3 className="mt-3 max-w-[16ch] font-editorial text-[clamp(1.65rem,2.4vw,2.25rem)] font-light leading-[1.06] tracking-editorial text-paper">
                 {feature.title}
               </h3>
-              <p className="mt-4 text-xs leading-6 text-white/62 md:text-sm">
+              <p className="mt-3.5 max-w-[44ch] text-sm leading-6 text-paper/68">
                 {feature.description}
               </p>
             </SectionReveal>

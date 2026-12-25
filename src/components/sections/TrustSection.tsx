@@ -1,36 +1,9 @@
-import { ShieldCheck, Layers, Eye, Users } from "lucide-react";
+import { trustPoints } from "../../data/siteContent";
 import { EditorialHeading } from "../EditorialHeading";
 import { SectionReveal } from "../SectionReveal";
 import { SpotlightCard } from "../SpotlightCard";
 
 export function TrustSection() {
-  const trustPoints = [
-    {
-      icon: <Layers className="h-6 w-6 text-[var(--color-brass)]" />,
-      title: "Один контур ответственности",
-      description:
-        "Ведем проект от первой оценки чертежей до финишной регулировки петель на объекте. Никаких сторонних подрядчиков или разрывов коммуникации.",
-    },
-    {
-      icon: <ShieldCheck className="h-6 w-6 text-[var(--color-brass)]" />,
-      title: "Конструкторский надзор",
-      description:
-        "Каждое изделие проходит детальную инженерную проработку КД. Наш конструктор координирует монтажные чертежи со строителями на вашей площадке.",
-    },
-    {
-      icon: <Eye className="h-6 w-6 text-[var(--color-brass)]" />,
-      title: "Предварительная сборка в цеху",
-      description:
-        "Все сложные узлы, радиусные стыки и встроенные модули проходят сухую контрольную сборку на фабрике до финишной отделки.",
-    },
-    {
-      icon: <Users className="h-6 w-6 text-[var(--color-brass)]" />,
-      title: "Согласование живых образцов",
-      description:
-        "Не работаем наугад. Перед раскроем подбираем листы шпона, согласовываем живые образцы тонировок, выкрасы эмалей и стыковочные швы.",
-    },
-  ];
-
   return (
     <section
       id="trust"
@@ -39,45 +12,34 @@ export function TrustSection() {
       <div className="page-grid">
         <div className="grid grid-cols-12 gap-y-6">
           <div className="col-span-12 lg:col-span-6">
-            <SectionReveal>
-              <p className="section-kicker">
-                <span className="font-editorial italic text-[var(--color-brass)] num-tabular">
-                  07 /
-                </span>
-                <span>почему нам доверяют</span>
-              </p>
-            </SectionReveal>
             <EditorialHeading
               as="h2"
               lines={["Культура точного", "исполнения."]}
-              className="section-title max-w-[13ch]"
+              className="section-title max-w-[14ch]"
             />
           </div>
 
           <SectionReveal className="col-span-12 lg:col-span-6 lg:self-end">
-            <p className="section-copy max-w-xl text-[var(--color-muted)]">
+            <p className="section-copy">
               Работаем с архитектурными бюро и частными заказчиками по прозрачному регламенту: фиксируем смету, согласуем живые выкрасы и сдаем объект без переделок на монтаже.
             </p>
           </SectionReveal>
         </div>
 
-        <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-14 grid gap-6 md:grid-cols-2">
           {trustPoints.map((point, index) => (
-            <SectionReveal key={point.title} delay={index * 0.07} className="h-full">
-              <SpotlightCard className="atoll-surface group h-full rounded-lg border border-white/10 p-6 transition-colors duration-300 hover:border-brass/35">
-                <div>
-                  <div className="mb-6 flex items-center justify-between">
-                    <div className="w-fit rounded border border-white/10 bg-black/45 p-3">
-                      {point.icon}
-                    </div>
-                    <span className="font-editorial text-lg italic text-brass/65 num-tabular">
-                      0{index + 1}
+            <SectionReveal key={point.title} delay={index * 0.06} className="h-full">
+              <SpotlightCard className="atoll-surface group h-full rounded-lg border border-white/10 p-6 transition-colors duration-300 hover:border-brass/35 md:p-8">
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/8 pb-4">
+                    <h3 className="font-display text-2xl tracking-display text-paper transition-colors duration-300 group-hover:text-brass-bright">
+                      {point.title}
+                    </h3>
+                    <span className="text-xs font-semibold text-brass">
+                      {point.tag}
                     </span>
                   </div>
-                  <h3 className="font-display text-lg font-medium tracking-tight text-white transition-colors duration-300 group-hover:text-[var(--color-brass-bright)]">
-                    {point.title}
-                  </h3>
-                  <p className="mt-4 text-xs leading-6 text-white/60 md:text-sm">
+                  <p className="mt-1 max-w-[54ch] text-sm leading-7 text-paper/70">
                     {point.description}
                   </p>
                 </div>

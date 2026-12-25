@@ -114,34 +114,33 @@ export function GallerySection() {
   };
 
   return (
-    <section id="gallery" className="section-rule py-[var(--section-space)] bg-[var(--color-black)] overflow-hidden">
+    <section
+      id="gallery"
+      className="section-rule overflow-hidden bg-ink py-[var(--section-space)]"
+    >
       <div className="page-grid">
-        <div className="grid grid-cols-12 gap-y-8">
+        <div className="grid grid-cols-12 gap-y-6">
           <div className="col-span-12 lg:col-span-6">
-            <SectionReveal>
-              <p className="section-kicker">
-                <span className="font-editorial italic text-[var(--color-brass)] num-tabular">
-                  03 /
-                </span>
-                <span>кейсы и объекты</span>
-              </p>
-            </SectionReveal>
             <EditorialHeading
               as="h2"
               lines={["Реализованные", "объекты."]}
-              className="section-title max-w-[13ch]"
+              className="section-title max-w-[14ch]"
             />
           </div>
 
           <SectionReveal className="col-span-12 lg:col-span-6 lg:col-start-7 lg:self-end">
-            <p className="section-copy max-w-xl text-[var(--color-muted)]">
+            <p className="section-copy">
               В каждой карточке объекта собраны исходная задача, спецификация материалов, конструкторский объем работ и итог монтажа на площадке.
             </p>
           </SectionReveal>
         </div>
 
-        <SectionReveal className="mt-12 flex items-center justify-between border-b border-white/8 pb-6">
-          <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Фильтр объектов по категориям">
+        <SectionReveal className="mt-10 flex items-center justify-between border-b border-white/8 pb-6">
+          <div
+            className="flex flex-wrap items-center gap-2.5"
+            role="group"
+            aria-label="Фильтр объектов по категориям"
+          >
             {filters.map((filter) => {
               const isActive = activeFilter === filter.id;
               const count = filterCounts[filter.id] ?? 0;
@@ -152,29 +151,30 @@ export function GallerySection() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => handleFilterChange(filter.id)}
-                  className={`relative isolate inline-flex min-h-[44px] items-center gap-2.5 rounded-full border px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 ${
+                  className={`relative isolate inline-flex min-h-[44px] items-center gap-2.5 whitespace-nowrap rounded-full border px-4 py-2.5 text-[0.8125rem] font-semibold transition-colors duration-300 ${
                     isActive
-                      ? "border-[var(--color-brass)] text-[var(--color-black)]"
-                      : "border-white/10 bg-graphite/80 text-white/68 hover:border-white/25 hover:text-white"
+                      ? "border-brass text-ink"
+                      : "border-white/12 bg-graphite/80 text-paper/75 hover:border-white/25 hover:text-paper"
                   }`}
                 >
                   {isActive ? (
                     <motion.span
                       layoutId="gallery-filter-pill"
+                      style={{ boxShadow: "var(--shadow-pill-brass)" }}
                       transition={
                         shouldReduceMotion
                           ? { duration: 0 }
                           : { type: "spring", stiffness: 380, damping: 32 }
                       }
-                      className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-[var(--color-brass)] shadow-[0_6px_22px_rgba(197,164,109,0.24)]"
+                      className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-brass"
                     />
                   ) : null}
                   <span>{filter.label}</span>
                   <span
-                    className={`inline-flex min-w-[1.35rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none transition-colors duration-300 ${
+                    className={`inline-flex min-w-[1.45rem] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none transition-colors duration-300 num-tabular ${
                       isActive
-                        ? "bg-black/18 text-[var(--color-black)]"
-                        : "bg-white/[0.07] text-[var(--color-muted)]"
+                        ? "bg-ink/18 text-ink"
+                        : "bg-white/[0.08] text-muted"
                     }`}
                   >
                     {count}
@@ -185,14 +185,15 @@ export function GallerySection() {
           </div>
         </SectionReveal>
 
-        <div className="relative mt-12 group/gallery">
+        <div className="group/gallery relative mt-10">
           <button
             type="button"
             onClick={() => scroll("left")}
             aria-disabled={scrollProgress <= 1}
             tabIndex={scrollProgress <= 1 ? -1 : 0}
-            className={`absolute left-4 top-1/2 -translate-y-1/2 z-30 w-14 h-14 rounded-full bg-black/85 hover:bg-black backdrop-blur-md border border-white/20 hover:border-brass/50 hidden md:flex items-center justify-center text-white hover:text-[var(--color-brass-bright)] transition-[transform,opacity,border-color,color,background-color] duration-300 active:scale-90 shadow-[0_8px_32px_rgba(0,0,0,0.8)] ${
-              scrollProgress <= 1 ? "md:opacity-0 pointer-events-none" : "md:opacity-100"
+            style={{ boxShadow: "var(--shadow-carousel-btn)" }}
+            className={`absolute left-4 top-1/2 z-controls hidden h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-ink/90 text-paper transition-[transform,opacity,border-color,color,background-color] duration-300 hover:border-brass/50 hover:bg-ink hover:text-brass-bright active:scale-90 md:flex ${
+              scrollProgress <= 1 ? "pointer-events-none md:opacity-0" : "md:opacity-100"
             }`}
             aria-label="Листать назад"
           >
@@ -204,8 +205,9 @@ export function GallerySection() {
             onClick={() => scroll("right")}
             aria-disabled={scrollProgress >= 99}
             tabIndex={scrollProgress >= 99 ? -1 : 0}
-            className={`absolute right-4 top-1/2 -translate-y-1/2 z-30 w-14 h-14 rounded-full bg-black/85 hover:bg-black backdrop-blur-md border border-white/20 hover:border-brass/50 hidden md:flex items-center justify-center text-white hover:text-[var(--color-brass-bright)] transition-[transform,opacity,border-color,color,background-color] duration-300 active:scale-90 shadow-[0_8px_32px_rgba(0,0,0,0.8)] ${
-              scrollProgress >= 99 ? "md:opacity-0 pointer-events-none" : "md:opacity-100"
+            style={{ boxShadow: "var(--shadow-carousel-btn)" }}
+            className={`absolute right-4 top-1/2 z-controls hidden h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-ink/90 text-paper transition-[transform,opacity,border-color,color,background-color] duration-300 hover:border-brass/50 hover:bg-ink hover:text-brass-bright active:scale-90 md:flex ${
+              scrollProgress >= 99 ? "pointer-events-none md:opacity-0" : "md:opacity-100"
             }`}
             aria-label="Листать вперед"
           >
@@ -217,7 +219,7 @@ export function GallerySection() {
             ref={scrollRef}
             onScroll={handleScroll}
             data-lenis-prevent
-            className="flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-6 -mx-4 px-4 sm:-mx-8 sm:px-8 scrollbar-thin select-none"
+            className="-mx-4 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth px-4 pb-6 select-none scrollbar-thin sm:-mx-8 sm:px-8"
             style={{
               scrollbarWidth: "none",
               msOverflowStyle: "none",
@@ -231,9 +233,9 @@ export function GallerySection() {
           </motion.div>
         </div>
 
-        <div className="mt-6 h-[2px] w-full bg-white/8 rounded overflow-hidden relative">
+        <div className="relative mt-6 h-[2px] w-full overflow-hidden rounded bg-white/8">
           <div
-            className="absolute inset-y-0 left-0 w-full origin-left bg-[var(--color-brass)] transition-transform duration-150 ease-out"
+            className="absolute inset-y-0 left-0 w-full origin-left bg-brass transition-transform duration-150 ease-out"
             style={{ transform: `scaleX(${Math.max(0.04, scrollProgress / 100)})` }}
           />
         </div>

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,37 +8,49 @@ import ts from "typescript";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
-const tsSource = fs.readFileSync(
-  path.join(rootDir, "src", "data", "landingPages.ts"),
-  "utf-8",
-);
-const transpiled = ts.transpileModule(tsSource, {
-  compilerOptions: {
-    module: ts.ModuleKind.ESNext,
-    target: ts.ScriptTarget.ES2022,
-  },
-}).outputText;
-const { landingPages } = await import(
-  `data:text/javascript;base64,${Buffer.from(transpiled).toString("base64")}`
+function transpileAndLoad(relPath, transform = (src) => src) {
+  const source = transform(fs.readFileSync(path.join(rootDir, relPath), "utf-8"));
+  const transpiled = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2022,
+    },
+  }).outputText;
+  return import(`data:text/javascript;base64,${Buffer.from(transpiled).toString("base64")}`);
+}
+
+const { landingPages } = await transpileAndLoad("src/data/landingPages.ts");
+const { galleryItems, studioContacts, studioName } = await transpileAndLoad(
+  "src/data/siteContent.ts",
+  (src) =>
+    src.replace(
+      'import { withBase } from "../lib/utils";',
+      "const withBase = (p: string) => p;",
+    ),
 );
 
-const siteContentSource = fs
-  .readFileSync(path.join(rootDir, "src", "data", "siteContent.ts"), "utf-8")
-  .replace(
-    'import { withBase } from "../lib/utils";',
-    "const withBase = (p: string) => p;",
-  );
-const transpiledSiteContent = ts.transpileModule(siteContentSource, {
-  compilerOptions: {
-    module: ts.ModuleKind.ESNext,
-    target: ts.ScriptTarget.ES2022,
-  },
-}).outputText;
-const { galleryItems } = await import(
-  `data:text/javascript;base64,${Buffer.from(transpiledSiteContent).toString("base64")}`
-);
-const SITE_URL = "https://formalabpro.tech";
-const LASTMOD = "2026-12-24";
+const SITE_URL = studioContacts.siteUrl;
+
+function resolveLastmod() {
+  if (process.env.SITE_LASTMOD) {
+    return process.env.SITE_LASTMOD;
+  }
+  try {
+    const gitDate = execSync("git log -1 --format=%cs", {
+      cwd: rootDir,
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(gitDate)) {
+      return gitDate;
+    }
+  } catch {
+    // Fallback to current UTC date in container builds without .git
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
+const LASTMOD = resolveLastmod();
 
 function esc(str) {
   return String(str)
@@ -81,18 +94,18 @@ function buildJsonLd(page) {
       provider: {
         "@type": "LocalBusiness",
         "@id": `${SITE_URL}/#localbusiness`,
-        name: "FORMALAB PRO",
-        telephone: "+79852190445",
-        email: "pavel@formalabpro.tech",
+        name: studioName,
+        telephone: studioContacts.phoneRaw,
+        email: studioContacts.email,
         address: {
           "@type": "PostalAddress",
-          streetAddress: "ул. Златоустовская, 15А",
-          addressLocality: "Москва",
+          streetAddress: studioContacts.streetShort,
+          addressLocality: studioContacts.city,
           addressCountry: "RU",
         },
       },
       areaServed: [
-        { "@type": "City", name: "Москва" },
+        { "@type": "City", name: studioContacts.city },
         { "@type": "Country", name: "Россия" },
       ],
     });
@@ -194,10 +207,9 @@ function buildPageHtml(page) {
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="canonical" href="${canonical}" />
     <link rel="preload" href="/src/assets/fonts/atoll/EditorialCyrillic-300-Normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/src/assets/fonts/Roundex-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <title>${esc(page.title)}</title>
 
-    <meta property="og:site_name" content="FORMALAB PRO" />
+    <meta property="og:site_name" content="${esc(studioName)}" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ru_RU" />
     <meta property="og:url" content="${canonical}" />
@@ -219,7 +231,7 @@ ${buildJsonLd(page)}
     <div id="root" data-page-slug="${page.slug}">
       <header>
         <nav aria-label="Основная навигация">
-          <a href="/">FORMALAB PRO</a>
+          <a href="/">${esc(studioName)}</a>
           <a href="/#audience">Для кого</a>
           <a href="/#capabilities">Услуги</a>
           <a href="/#gallery">Объекты</a>
@@ -249,13 +261,13 @@ ${buildJsonLd(page)}
           <ul>${relatedHtml}</ul>
         </section>
         <section id="contact">
-          <h2>Контакты FORMALAB PRO</h2>
-          <p>Москва, ул. Златоустовская, 15А</p>
-          <p><a href="tel:+79852190445">+7 985 219-04-45</a> · <a href="mailto:pavel@formalabpro.tech">pavel@formalabpro.tech</a></p>
+          <h2>Контакты ${esc(studioName)}</h2>
+          <p>${esc(studioContacts.location)}</p>
+          <p><a href="${esc(studioContacts.phoneHref)}">${esc(studioContacts.phone)}</a>, <a href="${esc(studioContacts.emailHref)}">${esc(studioContacts.email)}</a></p>
         </section>
       </main>
       <footer>
-        <p>© FORMALAB PRO. <a href="/privacy/">Политика конфиденциальности</a></p>
+        <p>© ${esc(studioName)}. <a href="/privacy/">Политика конфиденциальности</a></p>
       </footer>
     </div>
     <script type="module" src="/src/landing-main.tsx"></script>
@@ -273,11 +285,11 @@ function buildSitemap() {
       images: [
         {
           loc: `${SITE_URL}/projects/enhanced_IMG-20210304-WA0004.webp`,
-          title: "FORMALAB PRO: столярная мастерская и мебель на заказ в Москве",
+          title: `${studioName}: столярная мастерская и мебель на заказ в Москве`,
         },
         {
           loc: `${SITE_URL}/projects/specialty-coffee-light-bar.webp`,
-          title: "Световой кофейный бар-капсула и витрина Optiwhite на заказ — FORMALAB PRO",
+          title: `Световой кофейный бар-капсула и витрина Optiwhite на заказ | ${studioName}`,
         },
         {
           loc: `${SITE_URL}/projects/minimalist-glass-kitchen.webp`,
@@ -293,7 +305,7 @@ function buildSitemap() {
         },
         {
           loc: `${SITE_URL}/projects/wine-cellar-brass-bar.webp`,
-          title: "Винная комната и латунная барная стойка",
+          title: "Винная комната и латунный бар",
         },
         {
           loc: `${SITE_URL}/projects/sartorial-restaurant-showcase.webp`,
@@ -305,7 +317,7 @@ function buildSitemap() {
         },
         {
           loc: `${SITE_URL}/og-image.png`,
-          title: "FORMALAB PRO: мебель по чертежам архитекторов",
+          title: `${studioName}: мебель по чертежам архитекторов`,
         },
       ],
     },
@@ -320,7 +332,7 @@ function buildSitemap() {
             .filter(Boolean)
             .map((item) => ({
               loc: `${SITE_URL}${item.image}`,
-              title: `${item.title} — FORMALAB PRO`,
+              title: `${item.title} | ${studioName}`,
             })),
         ];
         for (const img of candidates) {
@@ -356,6 +368,99 @@ function buildSitemap() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>\n`;
 }
 
+function buildNotFoundHtml() {
+  const navLinks = landingPages
+    .map((p) => `          <a href="/${p.slug}/">${esc(p.navLabel)}</a>`)
+    .join("\n");
+
+  return `<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, follow" />
+    <meta name="theme-color" content="#070706" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>404: страница не найдена | ${esc(studioName)}</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #070706;
+        --surface: #11110f;
+        --ink: #f3eee5;
+        --muted: #c9bdaa;
+        --brass: #c5a46d;
+        --brass-bright: #dfc28f;
+        --line: rgba(243, 238, 229, 0.12);
+        --ambient: radial-gradient(circle at 86% 14%, rgba(22, 29, 42, 0.55), transparent 45%);
+        --card-bg: linear-gradient(165deg, rgba(22, 25, 31, 0.85), rgba(14, 14, 13, 0.96));
+        --card-shadow: inset 0 1px 0 rgba(243, 238, 229, 0.08), 0 24px 60px rgba(0, 0, 0, 0.72);
+        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-serif: Georgia, serif;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: var(--ambient), var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        overflow-x: clip;
+      }
+      *:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; }
+      main { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 2rem 1.25rem; }
+      .card {
+        width: 100%;
+        max-width: 44rem;
+        background: var(--card-bg);
+        border: 1px solid var(--line);
+        box-shadow: var(--card-shadow);
+        border-radius: 14px;
+        padding: 2.5rem 2.25rem;
+      }
+      .brand { display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1.75rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+      .brand img { width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--line); }
+      .brand-name { font-size: 0.95rem; font-weight: 600; color: var(--ink); }
+      .status { font-size: 0.82rem; color: var(--brass-bright); margin: 0 0 0.75rem; }
+      h1 { margin: 0 0 1rem; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2.1rem, 5vw, 3.25rem); line-height: 1.02; letter-spacing: -0.025em; }
+      p { margin: 0 0 1.75rem; color: var(--muted); line-height: 1.68; font-size: 0.98rem; max-width: 56ch; }
+      .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 2rem; }
+      .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 1.4rem; border-radius: 999px; text-decoration: none; font-size: 0.85rem; font-weight: 600; white-space: nowrap; transition: opacity 0.2s; }
+      .btn-primary { background: var(--brass); color: var(--bg); }
+      .btn-ghost { border: 1px solid var(--line); color: var(--ink); }
+      .btn:hover { opacity: 0.88; }
+      nav { border-top: 1px solid var(--line); padding-top: 1.25rem; display: flex; flex-wrap: wrap; gap: 0.65rem 1.25rem; font-size: 0.85rem; }
+      nav a { color: var(--muted); text-decoration: none; }
+      nav a:hover { color: var(--brass-bright); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="card">
+        <div class="brand">
+          <img src="/favicon.svg" alt="${esc(studioName)}" width="38" height="38" />
+          <span class="brand-name">${esc(studioName)}</span>
+        </div>
+        <p class="status">Ошибка 404</p>
+        <h1>Страница не найдена</h1>
+        <p>
+          Возможно, ссылка устарела или адрес набран с опечаткой. Вернитесь на главную или перейдите к нужному направлению столярной мастерской.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="/">На главную</a>
+          <a class="btn btn-ghost" href="${esc(studioContacts.emailHref)}">Написать на почту</a>
+        </div>
+        <nav aria-label="Разделы сайта">
+${navLinks}
+        </nav>
+      </div>
+    </main>
+  </body>
+</html>
+`;
+}
+
 for (const page of landingPages) {
   const dir = path.join(rootDir, page.slug);
   fs.mkdirSync(dir, { recursive: true });
@@ -367,3 +472,7 @@ for (const page of landingPages) {
 const sitemapPath = path.join(rootDir, "public", "sitemap.xml");
 fs.writeFileSync(sitemapPath, buildSitemap(), "utf-8");
 console.log("Updated:", path.relative(rootDir, sitemapPath));
+
+const notFoundPath = path.join(rootDir, "public", "404.html");
+fs.writeFileSync(notFoundPath, buildNotFoundHtml(), "utf-8");
+console.log("Updated:", path.relative(rootDir, notFoundPath));

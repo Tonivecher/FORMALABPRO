@@ -1,4 +1,4 @@
-import { studioContacts } from "../data/siteContent";
+import { studioContacts, studioName } from "../data/siteContent";
 import type { ContactFormValues } from "../types/site";
 
 const projectTypeLabels: Record<string, string> = {
@@ -22,7 +22,7 @@ function createBriefMessage(values: ContactFormValues) {
   ].filter(([, value]) => value);
 
   const message = [
-    "Здравствуйте, Павел. Хочу обсудить проект для FORMALAB PRO.",
+    `Здравствуйте, ${studioContacts.directorFirstName}. Хочу обсудить проект для ${studioName}.`,
     "",
     ...fields.map(([label, value]) => `${label}: ${value}`),
   ].join("\n");
@@ -32,7 +32,7 @@ function createBriefMessage(values: ContactFormValues) {
 
 export function createEmailBriefHref(values: ContactFormValues) {
   const message = createBriefMessage(values);
-  const subject = "Бриф проекта FORMALAB PRO";
+  const subject = `Бриф проекта ${studioName}`;
   const emailHref = studioContacts.emailHref ?? `mailto:${studioContacts.email}`;
 
   return `${emailHref}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;

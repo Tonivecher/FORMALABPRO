@@ -6,48 +6,56 @@
     <meta name="robots" content="noindex, follow" />
     <meta name="theme-color" content="#070706" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>404 — страница не найдена | FORMALAB PRO</title>
+    <title>404: страница не найдена | FORMALAB PRO</title>
     <style>
       :root {
         color-scheme: dark;
         --bg: #070706;
-        --surface: #111317;
+        --surface: #11110f;
         --ink: #f3eee5;
         --muted: #c9bdaa;
         --brass: #c5a46d;
         --brass-bright: #dfc28f;
         --line: rgba(243, 238, 229, 0.12);
+        --ambient: radial-gradient(circle at 86% 14%, rgba(22, 29, 42, 0.55), transparent 45%);
+        --card-bg: linear-gradient(165deg, rgba(22, 25, 31, 0.85), rgba(14, 14, 13, 0.96));
+        --card-shadow: inset 0 1px 0 rgba(243, 238, 229, 0.08), 0 24px 60px rgba(0, 0, 0, 0.72);
+        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-serif: Georgia, serif;
       }
       * { box-sizing: border-box; }
       html, body {
         margin: 0;
         padding: 0;
         min-height: 100%;
-        background: radial-gradient(circle at 86% 14%, rgba(22, 29, 42, 0.55), transparent 45%), var(--bg);
+        background: var(--ambient), var(--bg);
         color: var(--ink);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-family: var(--font-sans);
+        overflow-x: clip;
       }
+      *:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; }
       main { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 2rem 1.25rem; }
       .card {
         width: 100%;
         max-width: 44rem;
-        background: linear-gradient(165deg, rgba(22, 25, 31, 0.85), rgba(14, 14, 13, 0.96));
+        background: var(--card-bg);
         border: 1px solid var(--line);
-        box-shadow: inset 0 1px 0 rgba(243, 238, 229, 0.08), 0 24px 60px rgba(0, 0, 0, 0.72);
+        box-shadow: var(--card-shadow);
         border-radius: 14px;
         padding: 2.5rem 2.25rem;
       }
       .brand { display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1.75rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
-      .mark { width: 40px; height: 40px; border-radius: 9px; background: #0c0e12; border: 1px solid rgba(197, 164, 109, 0.42); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-      .kicker { font-size: 0.7rem; letter-spacing: 0.26em; text-transform: uppercase; color: var(--brass); margin: 0 0 0.75rem; font-weight: 600; }
-      h1 { margin: 0 0 1rem; font-family: Georgia, serif; font-weight: 400; font-size: clamp(2.1rem, 5vw, 3.35rem); line-height: 1.02; letter-spacing: -0.025em; }
-      p { margin: 0 0 1.75rem; color: var(--muted); line-height: 1.68; font-size: 0.98rem; }
+      .brand img { width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--line); }
+      .brand-name { font-size: 0.95rem; font-weight: 600; color: var(--ink); }
+      .status { font-size: 0.82rem; color: var(--brass-bright); margin: 0 0 0.75rem; }
+      h1 { margin: 0 0 1rem; font-family: var(--font-serif); font-weight: 400; font-size: clamp(2.1rem, 5vw, 3.25rem); line-height: 1.02; letter-spacing: -0.025em; }
+      p { margin: 0 0 1.75rem; color: var(--muted); line-height: 1.68; font-size: 0.98rem; max-width: 56ch; }
       .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 2rem; }
-      .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 1.4rem; border-radius: 999px; text-decoration: none; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; transition: opacity .2s; }
-      .btn-primary { background: var(--brass); color: #070706; }
+      .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 1.4rem; border-radius: 999px; text-decoration: none; font-size: 0.85rem; font-weight: 600; white-space: nowrap; transition: opacity 0.2s; }
+      .btn-primary { background: var(--brass); color: var(--bg); }
       .btn-ghost { border: 1px solid var(--line); color: var(--ink); }
       .btn:hover { opacity: 0.88; }
-      nav { border-top: 1px solid var(--line); padding-top: 1.25rem; display: flex; flex-wrap: wrap; gap: 0.65rem 1.25rem; font-size: 0.84rem; }
+      nav { border-top: 1px solid var(--line); padding-top: 1.25rem; display: flex; flex-wrap: wrap; gap: 0.65rem 1.25rem; font-size: 0.85rem; }
       nav a { color: var(--muted); text-decoration: none; }
       nav a:hover { color: var(--brass-bright); }
     </style>
@@ -56,35 +64,10 @@
     <main>
       <div class="card">
         <div class="brand">
-          <span class="mark" aria-hidden="true">
-            <svg viewBox="0 0 256 256" width="28" height="28" fill="none">
-              <path fill="#F3EEE5" d="M60 48H208L180 76H88L60 48Z" />
-              <path fill="#F3EEE5" d="M48 60L76 88V114H156L128 142H76V208H48V60Z" />
-              <path fill="#C5A46D" d="M180 124L208 96V192L192 208H96L124 180H180V124Z" />
-            </svg>
-          </span>
-          <svg aria-label="FORMALAB PRO" viewBox="0 0 266 26" height="20" fill="none">
-            <g transform="translate(0, 1)" fill="#F3EEE5" fill-rule="evenodd" clip-rule="evenodd">
-              <path d="M3.8 1H19.4L16.2 4.2H7L3.8 1ZM0 4.2L3.5 7.7V10.5H15.2L12 13.7H3.5V23H0V4.2Z" />
-              <path d="M26.5 1H39.5L43.5 5V19L39.5 23H26.5L22.5 19V5L26.5 1ZM27.9 4.2H38.1L40.1 6.2V17.8L38.1 19.8H27.9L25.9 17.8V6.2L27.9 4.2Z" />
-              <path d="M49.8 1H65.4L69.4 5V10.6L65.6 14.2L70.2 23H66.1L61.9 14.6H53.3V23H49.8V1ZM53.3 4.2V11.4H64L66 9.4V6.2L64 4.2H53.3Z" />
-              <path d="M76.2 23V1H80L89.4 13.2L98.8 1H102.6V23H99.1V6.8L89.4 19.2L79.7 6.8V23H76.2Z" />
-              <path d="M115 1H123.8L130.6 23H126.9L125.1 16.8H113.7L111.9 23H108.2L115 1ZM117.6 4.4L114.7 13.6H124.1L121.2 4.4H117.6Z" />
-              <path d="M136.6 1L140.1 4.5V19.8H154.2L151 23H136.6V1Z" />
-              <path d="M165.4 1H174.2L181 23H177.3L175.5 16.8H164.1L162.3 23H158.6L165.4 1ZM168 4.4L165.1 13.6H174.5L171.6 4.4H168Z" />
-              <path d="M187.2 1H203.6L207.2 4.6V9.4L204.8 11.8L207.8 14.8V19.2L204 23H187.2V1ZM190.7 4.2V10.3H202.4L203.8 8.9V5.6L202.4 4.2H190.7ZM190.7 13.4V19.8H202.6L204.4 18V15.2L202.6 13.4H190.7Z" />
-            </g>
-            <g transform="translate(216, 2)">
-              <path d="M4 0H49V17.5L45 21.5H0V4L4 0Z" fill="#C5A46D" fill-opacity="0.14" stroke="#C5A46D" stroke-opacity="0.6" stroke-width="1.1" />
-              <g transform="translate(8.6, 5.2) scale(0.46)" fill="#DFC28F" fill-rule="evenodd" clip-rule="evenodd">
-                <path d="M0 1H14.5L18.2 4.7V10.5L14.5 14.2H3.4V23H0V1ZM3.4 4.2V11H13.1L14.8 9.3V5.9L13.1 4.2H3.4Z" />
-                <path d="M23.5 1H39.1L43.1 5V10.6L39.3 14.2L43.9 23H39.9L35.7 14.6H26.9V23H23.5V1ZM26.9 4.2V11.4H37.7L39.7 9.4V6.2L37.7 4.2H26.9Z" />
-                <path d="M52 1H65L69 5V19L65 23H52L48 19V5L52 1ZM53.4 4.2H63.6L65.6 6.2V17.8L63.6 19.8H53.4L51.4 17.8V6.2L53.4 4.2Z" />
-              </g>
-            </g>
-          </svg>
+          <img src="/favicon.svg" alt="FORMALAB PRO" width="38" height="38" />
+          <span class="brand-name">FORMALAB PRO</span>
         </div>
-        <p class="kicker">Ошибка 404 · Маршрут не найден</p>
+        <p class="status">Ошибка 404</p>
         <h1>Страница не найдена</h1>
         <p>
           Возможно, ссылка устарела или адрес набран с опечаткой. Вернитесь на главную или перейдите к нужному направлению столярной мастерской.
@@ -95,10 +78,10 @@
         </div>
         <nav aria-label="Разделы сайта">
           <a href="/mebel-po-chertezham/">Мебель по чертежам</a>
-          <a href="/stenovye-paneli-shpon/">Панели из шпона</a>
-          <a href="/vstroennye-shkafy-garderobnye/">Шкафы и кухни</a>
-          <a href="/mebel-dlya-restoranov-horeca/">HoReCa</a>
-          <a href="/torgovoe-oborudovanie-resepshn/">Ресепшн и витрины</a>
+          <a href="/stenovye-paneli-shpon/">Стеновые панели из шпона</a>
+          <a href="/vstroennye-shkafy-garderobnye/">Шкафы, гардеробные и кухни</a>
+          <a href="/mebel-dlya-restoranov-horeca/">Мебель для ресторанов и HoReCa</a>
+          <a href="/torgovoe-oborudovanie-resepshn/">Ресепшн, витрины и острова</a>
           <a href="/privacy/">Политика конфиденциальности</a>
         </nav>
       </div>

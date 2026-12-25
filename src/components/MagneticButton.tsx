@@ -72,18 +72,21 @@ export function MagneticButton({
         resetOffset();
       }}
       className={cn(
-        "group/magnetic relative isolate inline-flex min-h-[3.25rem] items-center gap-3 overflow-hidden rounded-md border border-brass/35 bg-[var(--color-white)] px-6 text-[0.72rem] font-semibold uppercase tracking-[0.3em] text-[var(--color-black)] transition-[transform,background-color,border-color,color] duration-300 ease-editorial hover:border-[var(--color-brass-bright)] hover:bg-[var(--color-brass-bright)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg]:transition-transform [&_svg]:duration-300 [&_svg]:ease-editorial group-hover/magnetic:[&_svg]:translate-x-0.5 group-hover/magnetic:[&_svg]:-translate-y-0.5",
+        "group/magnetic relative isolate inline-flex min-h-[3rem] items-center justify-center gap-2.5 overflow-hidden whitespace-nowrap rounded-md border border-brass/35 bg-paper px-6 py-3 text-[0.875rem] font-semibold text-ink transition-[transform,background-color,border-color,color] duration-300 ease-editorial hover:border-brass-bright hover:bg-brass-bright active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg]:transition-transform [&_svg]:duration-300 [&_svg]:ease-editorial group-hover/magnetic:[&_svg]:translate-x-0.5 group-hover/magnetic:[&_svg]:-translate-y-0.5",
         className,
       )}
       {...props}
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
+        className="pointer-events-none absolute inset-0 z-base overflow-hidden rounded-[inherit]"
       >
-        <span className="absolute inset-y-0 -left-1/2 w-1/2 -translate-x-[130%] skew-x-[-22deg] bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.62)_50%,transparent_100%)] transition-transform duration-700 ease-editorial group-hover/magnetic:translate-x-[420%]" />
+        <span
+          className="absolute inset-y-0 -left-1/2 w-1/2 -translate-x-[130%] skew-x-[-22deg] transition-transform duration-700 ease-editorial group-hover/magnetic:translate-x-[420%]"
+          style={{ backgroundImage: "var(--gradient-sheen)" }}
+        />
       </span>
-      <span className="relative z-10 inline-flex items-center gap-3">
+      <span className="relative z-content inline-flex items-center gap-2.5">
         {children}
       </span>
     </motion.button>
