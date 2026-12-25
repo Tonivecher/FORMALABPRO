@@ -22,11 +22,12 @@ export async function getWorkerConfig() {
 }
 
 export async function getIntegrationStatus() {
-  const [workerUrl, workerToken, ghPat, aiKey, aiProvider, aiModel, aiBase, repo] = await kv.getMany([
+  const [workerUrl, workerToken, ghPat, aiKey, searchKey, aiProvider, aiModel, aiBase, repo] = await kv.getMany([
     'config:worker_url',
     'secret:worker_token',
     'secret:github_pat',
     'secret:ai_api_key',
+    'secret:search_api_key',
     'config:ai_provider',
     'config:ai_model',
     'config:ai_base',
@@ -39,6 +40,7 @@ export async function getIntegrationStatus() {
     githubConfigured: Boolean(ghPat),
     githubRepo: typeof repo === 'string' && repo.trim() ? repo.trim() : DEFAULT_GITHUB_REPO,
     aiConfigured: Boolean(aiKey),
+    searchApiConfigured: Boolean(searchKey),
     aiProvider: typeof aiProvider === 'string' && aiProvider.trim() ? aiProvider.trim() : 'gemini',
     aiModel: typeof aiModel === 'string' && aiModel.trim() ? aiModel.trim() : 'gemini-2.5-flash',
     aiBase: typeof aiBase === 'string' ? aiBase.trim() : '',

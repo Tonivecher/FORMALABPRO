@@ -43,6 +43,7 @@ export default async function (input, ctx) {
       worker_token: 'secret:worker_token',
       github_pat: 'secret:github_pat',
       ai_api_key: 'secret:ai_api_key',
+      search_api_key: 'secret:search_api_key',
       github_repo: 'config:github_repo',
       ai_provider: 'config:ai_provider',
       ai_model: 'config:ai_model',

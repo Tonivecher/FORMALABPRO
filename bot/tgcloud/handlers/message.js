@@ -167,6 +167,7 @@ async function handleConfigCommand(message, role) {
     worker_token: 'secret:worker_token',
     github_pat: 'secret:github_pat',
     ai_api_key: 'secret:ai_api_key',
+    search_api_key: 'secret:search_api_key',
     github_repo: 'config:github_repo',
     ai_provider: 'config:ai_provider',
     ai_model: 'config:ai_model',
@@ -425,17 +426,22 @@ export default async function (message) {
     return;
   }
 
-  // Free-text message outside active wizard -> answer via local VPS Qwen3.5-2B assistant.
+  // Free-text message outside active wizard -> answer via local VPS Qwen3.5-2B + live zero-captcha web search.
   if (rawText.length >= 2) {
     await react(chatId, message.message_id, '👀');
+    const searchKey = await kv.get('secret:search_api_key');
     const dispatched = await dispatchLocalAi('chat', {
       text: rawText,
+      search_api_key: typeof searchKey === 'string' ? searchKey.trim() : '',
       notify_chat_id: chatId,
     });
     if (dispatched.ok) {
+      const isPriceQuery = /цен|поч[её]м|сколько\s+стоит|где\s+купить|дсп|лдсп|мдф|фанер|шпон|поставщ|москв/i.test(rawText);
       await sendHtml(
         chatId,
-        'Думаю над запросом локальной моделью Qwen3.5-2B (15–35 сек)...',
+        isPriceQuery
+          ? 'Проверяю актуальные цены и телефоны поставщиков в интернете (без капчи, ~10–25 сек)...'
+          : 'Думаю над запросом локальной моделью Qwen3.5-2B (15–35 сек)...',
         buildReplyMarkup([[btn('Главное меню', 'menu:home')]]),
       );
       return;

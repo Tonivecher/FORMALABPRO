@@ -28,6 +28,7 @@ export function SettingsTab({ onToast }: { onToast: (msg: string) => void }) {
   const [health, setHealth] = useState<WorkerHealth | null>(null);
   const [users, setUsers] = useState<UserItem[]>([]);
   const [aiKey, setAiKey] = useState('');
+  const [searchKey, setSearchKey] = useState('');
   const [claimCode, setClaimCode] = useState('');
 
   const load = async () => {
@@ -181,6 +182,21 @@ export function SettingsTab({ onToast }: { onToast: (msg: string) => void }) {
               onChange={(e) => setAiKey(e.target.value)}
             />
             <button type="button" onClick={() => saveSecret('ai_api_key', aiKey, () => setAiKey(''))} className="rounded-xl bg-brass px-3 font-semibold text-ink">
+              Ок
+            </button>
+          </div>
+          <div className="pt-2 text-[11px] text-muted">
+            Веб-поиск по всему интернету без капчи (Tavily `tvly-...` / Serper / Brave):
+          </div>
+          <div className="flex gap-2">
+            <input
+              type="password"
+              className="studio-input"
+              placeholder="Ключ Tavily / Serper / Brave (необязательно для ДСП/МДФ/фанеры/шпона)"
+              value={searchKey}
+              onChange={(e) => setSearchKey(e.target.value)}
+            />
+            <button type="button" onClick={() => saveSecret('search_api_key', searchKey, () => setSearchKey(''))} className="rounded-xl bg-brass px-3 font-semibold text-ink">
               Ок
             </button>
           </div>

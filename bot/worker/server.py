@@ -40,6 +40,7 @@ from local_ai import (
     parse_tz_local,
     transcribe_voice_local,
 )
+from web_search import browser_capabilities, detect_web_search_intent, search_market_live
 
 HOST = os.environ.get("WORKER_HOST", "127.0.0.1")
 PORT = int(os.environ.get("WORKER_PORT", "8787"))
@@ -248,7 +249,50 @@ def run_ai_job(job_id: str, kind: str, payload: dict[str, Any]) -> None:
             elif kind == "transcribe":
                 result = transcribe_voice_local(payload, BOT_TOKEN)
             elif kind == "chat":
-                result = chat_local(payload)
+                text_q = str(payload.get("text") or "")
+                search_key = str(payload.get("search_api_key") or "").strip()
+                if payload.get("force_web") or detect_web_search_intent(text_q):
+                    web_res = search_market_live(text_q, search_api_key=search_key)
+                    if web_res.get("ok") and web_res.get("items"):
+                        # Ask local Qwen3.5-2B ONLY for a concise 2-sentence buyer summary over verified live facts
+                        facts_brief = "\n".join(
+                            f"- {it['name']}: {it['price_range']}, тел: {', '.join(it['phones']) or 'на сайте'} ({it['note']})"
+                            for it in web_res["items"]
+                        )
+                        try:
+                            summary_res = chat_local(
+                                {
+                                    "text": (
+                                        f"Запрос владельца мастерской: {text_q}\n"
+                                        f"Свежие проверенные данные с сайтов поставщиков прямо сейчас:\n{facts_brief}\n\n"
+                                        "Напиши короткий деловой вывод (2 предложения, без повторения списка и без выдумывания цен): "
+                                        "какой реальный диапазон цен и на что обратить внимание при звонке."
+                                    )
+                                }
+                            )
+                            ai_summary = summary_res.get("text") or ""
+                        except Exception:
+                            ai_summary = ""
+                        result = {
+                            "ok": True,
+                            "web_used": True,
+                            "mode": web_res.get("mode"),
+                            "summary": ai_summary,
+                            "items": web_res["items"],
+                            "original": text_q[:1000],
+                            "text": ai_summary,
+                        }
+                    else:
+                        # Non-catalog open-web query without Search API key -> still give local LLM answer + clear note
+                        llm_res = chat_local(payload)
+                        note = web_res.get("error") or ""
+                        result = {
+                            **llm_res,
+                            "web_used": False,
+                            "web_note": note,
+                        }
+                else:
+                    result = chat_local(payload)
             else:
                 raise ValueError(f"Unknown AI kind: {kind}")
 
@@ -309,18 +353,49 @@ def run_ai_job(job_id: str, kind: str, payload: dict[str, Any]) -> None:
                     send_telegram_message(chat_id, text, kb)
 
                 elif kind == "chat":
-                    reply_text = result.get("text") or ""
-                    text = f"{html.escape(reply_text)}\n\n<i>Локальная Qwen3.5-2B · {elapsed} сек</i>"
-                    kb = {
-                        "inline_keyboard": [
-                            [{"text": "Разобрать мой текст как ТЗ для КП", "callback_data": f"ai:chat_tz:{job_id}", "style": "primary"}],
-                            [
-                                {"text": "Скопировать ответ", "copy_text": {"text": reply_text[:250]}},
-                                {"text": "Главное меню", "callback_data": "menu:home"},
-                            ],
-                        ]
-                    }
-                    send_telegram_message(chat_id, text, kb)
+                    if result.get("web_used") and result.get("items"):
+                        cards = []
+                        for idx, it in enumerate(result["items"][:5], start=1):
+                            tels = ", ".join(it.get("phones") or []) or "см. сайт"
+                            cards.append(
+                                f"<b>{idx}. {html.escape(it['name'])}</b>\n"
+                                f"   Цена: <b>{html.escape(it['price_range'])}</b>\n"
+                                f"   Тел.: <code>{html.escape(tels)}</code>\n"
+                                f"   {html.escape(it.get('note') or '')}\n"
+                                f"   {html.escape(it['url'])}"
+                            )
+                        summary_line = f"{html.escape(result.get('summary') or '')}\n\n" if result.get("summary") else ""
+                        src_tag = "Search API + живой парсинг" if result.get("mode") == "official_search_api" else "Живой мониторинг баз Москвы"
+                        text = (
+                            f"<b>Топ-{len(cards)} вариантов · актуально сейчас</b>\n"
+                            f"<i>{src_tag} + Qwen3.5-2B · {elapsed} сек</i>\n\n"
+                            f"{summary_line}" + "\n\n".join(cards)
+                        )
+                        copy_lines = "\n".join(
+                            f"{i}. {it['name']} — {it['price_range']} — {', '.join(it.get('phones') or [])}"
+                            for i, it in enumerate(result["items"][:5], start=1)
+                        )[:250]
+                        kb = {
+                            "inline_keyboard": [
+                                [{"text": "Скопировать контакты", "copy_text": {"text": copy_lines}}],
+                                [{"text": "Главное меню", "callback_data": "menu:home"}],
+                            ]
+                        }
+                        send_telegram_message(chat_id, text, kb)
+                    else:
+                        reply_text = result.get("text") or ""
+                        note = f"\n\n<i>{html.escape(result['web_note'])}</i>" if result.get("web_note") else ""
+                        text = f"{html.escape(reply_text)}{note}\n\n<i>Локальная Qwen3.5-2B · {elapsed} сек</i>"
+                        kb = {
+                            "inline_keyboard": [
+                                [{"text": "Разобрать мой текст как ТЗ для КП", "callback_data": f"ai:chat_tz:{job_id}", "style": "primary"}],
+                                [
+                                    {"text": "Скопировать ответ", "copy_text": {"text": reply_text[:250]}},
+                                    {"text": "Главное меню", "callback_data": "menu:home"},
+                                ],
+                            ]
+                        }
+                        send_telegram_message(chat_id, text, kb)
 
                 elif kind == "transcribe":
                     transcript = result.get("text") or ""
@@ -406,6 +481,7 @@ class Handler(BaseHTTPRequestHandler):
                     "soffice": bool(find_bin(["soffice", "libreoffice"])),
                     "cwebp": bool(find_bin(["cwebp"])),
                     **ai_capabilities(),
+                    **browser_capabilities(),
                 },
             )
             return
