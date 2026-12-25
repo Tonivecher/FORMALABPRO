@@ -40,7 +40,7 @@ from local_ai import (
     parse_tz_local,
     transcribe_voice_local,
 )
-from web_search import browser_capabilities, detect_web_search_intent, search_market_live
+from web_search import browser_capabilities, classify_web_query, search_web_live
 
 HOST = os.environ.get("WORKER_HOST", "127.0.0.1")
 PORT = int(os.environ.get("WORKER_PORT", "8787"))
@@ -251,10 +251,93 @@ def run_ai_job(job_id: str, kind: str, payload: dict[str, Any]) -> None:
             elif kind == "chat":
                 text_q = str(payload.get("text") or "")
                 search_key = str(payload.get("search_api_key") or "").strip()
-                if payload.get("force_web") or detect_web_search_intent(text_q):
-                    web_res = search_market_live(text_q, search_api_key=search_key)
-                    if web_res.get("ok") and web_res.get("items"):
-                        # Ask local Qwen3.5-2B ONLY for a concise 2-sentence buyer summary over verified live facts
+                intent = classify_web_query(text_q, has_api_key=bool(search_key))
+                if payload.get("force_web") and intent == "none":
+                    intent = "general_web"
+
+                if intent != "none":
+                    web_res = search_web_live(text_q, search_api_key=search_key, mode=intent)
+                    mode = web_res.get("mode")
+
+                    if web_res.get("ok") and mode == "general_web":
+                        sources = web_res.get("sources") or []
+                        prov_name = str(web_res.get("provider") or "search_api")
+                        api_ans = web_res.get("api_answer") or ""
+                        if prov_name in ("ЦБ РФ", "Open-Meteo") and api_ans:
+                            answer_text = api_ans
+                        else:
+                            snippets = "\n".join(
+                                f"[{i}] {s['title']} ({s['url']}): {s['snippet']}"
+                                for i, s in enumerate(sources, start=1)
+                            )
+                            qa_prompt = (
+                                f"Вопрос пользователя: {text_q}\n\n"
+                                + (f"Краткая справка поисковика: {api_ans}\n\n" if api_ans else "")
+                                + f"Свежие фрагменты найденных страниц:\n{snippets}\n\n"
+                                "Ответь по-русски, конкретно и по делу (4-7 предложений или короткий список). "
+                                "Опирайся строго на факты и цифры из найденных источников, ничего не выдумывай, без длинных тире и воды."
+                            )
+                            try:
+                                ans_res = chat_local(
+                                    {
+                                        "text": qa_prompt,
+                                        "system_prompt": (
+                                            "Ты точный поисковый ассистент. Отвечай строго по-русски на основе переданных "
+                                            "свежих результатов веб-поиска. Будь кратким, деловым, без канцелярита и выдумок."
+                                        ),
+                                        "max_tokens": 460,
+                                        "temperature": 0.2,
+                                    }
+                                )
+                                answer_text = ans_res.get("text") or api_ans
+                            except Exception:
+                                answer_text = api_ans or "Нашёл источники ниже."
+                        result = {
+                            "ok": True,
+                            "web_used": True,
+                            "mode": "general_web",
+                            "provider": prov_name,
+                            "text": answer_text,
+                            "sources": sources,
+                            "web_note": web_res.get("note") or "",
+                            "original": text_q[:1000],
+                        }
+
+                    elif web_res.get("ok") and mode == "direct_browser" and web_res.get("items"):
+                        pages = web_res["items"]
+                        pages_brief = "\n\n".join(
+                            f"Страница: {p['name']} ({p['url']})\n"
+                            + (f"Цены: {p['price_range']}\n" if p.get("price_range") else "")
+                            + (f"Телефоны: {', '.join(p.get('phones') or [])}\n" if p.get("phones") else "")
+                            + f"Текст: {(p.get('text_excerpt') or '')[:1800]}"
+                            for p in pages
+                        )
+                        try:
+                            sum_res = chat_local(
+                                {
+                                    "text": (
+                                        f"Запрос пользователя: {text_q}\n\n"
+                                        f"Содержимое открытой страницы:\n{pages_brief}\n\n"
+                                        "Сделай короткую выжимку по делу на русском (3-6 предложений, ключевые факты/цены/контакты, без воды)."
+                                    ),
+                                    "system_prompt": "Ты точный ассистент, который читает веб-страницы и делает короткую выжимку по-русски.",
+                                    "max_tokens": 420,
+                                    "temperature": 0.2,
+                                }
+                            )
+                            page_summary = sum_res.get("text") or ""
+                        except Exception:
+                            page_summary = ""
+                        result = {
+                            "ok": True,
+                            "web_used": True,
+                            "mode": "direct_browser",
+                            "text": page_summary,
+                            "items": pages,
+                            "original": text_q[:1000],
+                        }
+
+                    elif web_res.get("ok") and web_res.get("items"):
                         facts_brief = "\n".join(
                             f"- {it['name']}: {it['price_range']}, тел: {', '.join(it['phones']) or 'на сайте'} ({it['note']})"
                             for it in web_res["items"]
@@ -267,7 +350,9 @@ def run_ai_job(job_id: str, kind: str, payload: dict[str, Any]) -> None:
                                         f"Свежие проверенные данные с сайтов поставщиков прямо сейчас:\n{facts_brief}\n\n"
                                         "Напиши короткий деловой вывод (2 предложения, без повторения списка и без выдумывания цен): "
                                         "какой реальный диапазон цен и на что обратить внимание при звонке."
-                                    )
+                                    ),
+                                    "max_tokens": 260,
+                                    "temperature": 0.2,
                                 }
                             )
                             ai_summary = summary_res.get("text") or ""
@@ -276,14 +361,14 @@ def run_ai_job(job_id: str, kind: str, payload: dict[str, Any]) -> None:
                         result = {
                             "ok": True,
                             "web_used": True,
-                            "mode": web_res.get("mode"),
+                            "mode": mode,
+                            "provider": web_res.get("provider") or "moscow_live_catalog",
                             "summary": ai_summary,
                             "items": web_res["items"],
                             "original": text_q[:1000],
                             "text": ai_summary,
                         }
                     else:
-                        # Non-catalog open-web query without Search API key -> still give local LLM answer + clear note
                         llm_res = chat_local(payload)
                         note = web_res.get("error") or ""
                         result = {
@@ -353,7 +438,61 @@ def run_ai_job(job_id: str, kind: str, payload: dict[str, Any]) -> None:
                     send_telegram_message(chat_id, text, kb)
 
                 elif kind == "chat":
-                    if result.get("web_used") and result.get("items"):
+                    if result.get("web_used") and result.get("mode") == "general_web":
+                        ans_text = result.get("text") or ""
+                        sources = result.get("sources") or []
+                        prov = str(result.get("provider") or "Tavily").capitalize()
+                        src_lines = "\n".join(
+                            f"{i}. <a href=\"{html.escape(s['url'], quote=True)}\">{html.escape((s.get('title') or s['url'])[:85])}</a>"
+                            for i, s in enumerate(sources[:5], start=1)
+                            if s.get("url")
+                        )
+                        note_line = f"\n\n<i>{html.escape(result['web_note'])}</i>" if result.get("web_note") else ""
+                        text = (
+                            f"<b>Ответ из интернета</b>\n"
+                            f"<i>{html.escape(prov)} + Qwen3.5-2B · {elapsed} сек</i>\n\n"
+                            f"{html.escape(ans_text)}"
+                            + (f"\n\n<b>Источники:</b>\n{src_lines}" if src_lines else "")
+                            + note_line
+                        )
+                        kb = {
+                            "inline_keyboard": [
+                                [
+                                    {"text": "Скопировать ответ", "copy_text": {"text": ans_text[:250]}},
+                                    {"text": "Главное меню", "callback_data": "menu:home"},
+                                ],
+                            ]
+                        }
+                        send_telegram_message(chat_id, text, kb)
+
+                    elif result.get("web_used") and result.get("mode") == "direct_browser" and result.get("items"):
+                        pages = result["items"]
+                        summary_txt = result.get("text") or ""
+                        meta_blocks = []
+                        for p in pages[:2]:
+                            lines = [f"<a href=\"{html.escape(p['url'], quote=True)}\">{html.escape(p['name'])}</a>"]
+                            if p.get("price_range"):
+                                lines.append(f"Цены: <b>{html.escape(p['price_range'])}</b>")
+                            if p.get("phones"):
+                                lines.append(f"Тел.: <code>{html.escape(', '.join(p['phones']))}</code>")
+                            meta_blocks.append("\n".join(lines))
+                        text = (
+                            f"<b>Прочитал страницу браузером</b>\n"
+                            f"<i>Chrome + Qwen3.5-2B · {elapsed} сек</i>\n\n"
+                            + (f"{html.escape(summary_txt)}\n\n" if summary_txt else "")
+                            + "\n\n".join(meta_blocks)
+                        )
+                        kb = {
+                            "inline_keyboard": [
+                                [
+                                    {"text": "Скопировать выжимку", "copy_text": {"text": (summary_txt or pages[0]['url'])[:250]}},
+                                    {"text": "Главное меню", "callback_data": "menu:home"},
+                                ],
+                            ]
+                        }
+                        send_telegram_message(chat_id, text, kb)
+
+                    elif result.get("web_used") and result.get("items"):
                         cards = []
                         for idx, it in enumerate(result["items"][:5], start=1):
                             tels = ", ".join(it.get("phones") or []) or "см. сайт"
@@ -365,10 +504,11 @@ def run_ai_job(job_id: str, kind: str, payload: dict[str, Any]) -> None:
                                 f"   {html.escape(it['url'])}"
                             )
                         summary_line = f"{html.escape(result.get('summary') or '')}\n\n" if result.get("summary") else ""
-                        src_tag = "Search API + живой парсинг" if result.get("mode") == "official_search_api" else "Живой мониторинг баз Москвы"
+                        prov = str(result.get("provider") or "Tavily").capitalize()
+                        src_tag = f"{prov} + живой парсинг" if result.get("mode") == "official_search_api" else "Живой мониторинг баз Москвы"
                         text = (
                             f"<b>Топ-{len(cards)} вариантов · актуально сейчас</b>\n"
-                            f"<i>{src_tag} + Qwen3.5-2B · {elapsed} сек</i>\n\n"
+                            f"<i>{html.escape(src_tag)} + Qwen3.5-2B · {elapsed} сек</i>\n\n"
                             f"{summary_line}" + "\n\n".join(cards)
                         )
                         copy_lines = "\n".join(

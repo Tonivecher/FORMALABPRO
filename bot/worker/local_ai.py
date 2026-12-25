@@ -553,14 +553,16 @@ def chat_local(payload: dict[str, Any]) -> dict[str, Any]:
     message = str(payload.get("text") or "").strip()
     if not message:
         raise RuntimeError("Empty chat message")
-    system_prompt = (
+    system_prompt = str(payload.get("system_prompt") or "").strip() or (
         "Ты инженер-ассистент столярной мастерской FORMALAB PRO (Москва, ул. Златоустовская, 15А). "
         "Помогаешь владельцу составлять описания мебели для портфолио, прикидывать состав КП, "
         "формулировать ответы заказчикам и проверять материалы/узлы (шпон, массив, МДФ в эмали RAL/NCS, "
         "кварц, металл, запил 45, Blum/Hettich). "
         "Отвечай по-русски, кратко, конкретно, без воды, штампов и длинных тире."
     )
-    raw = run_local_llm(system_prompt, message[:3000], image_path=None, max_tokens=420, temperature=0.35)
+    max_tokens = int(payload.get("max_tokens") or 420)
+    temperature = float(payload.get("temperature") if payload.get("temperature") is not None else 0.35)
+    raw = run_local_llm(system_prompt, message[:4500], image_path=None, max_tokens=max_tokens, temperature=temperature)
     cleaned = re.sub(r"<think>[\s\S]*?</think>", "", str(raw or ""), flags=re.IGNORECASE)
     cleaned = cleaned.replace("[end of text]", "").strip()
     cleaned = _clean_prose(cleaned, 3500)

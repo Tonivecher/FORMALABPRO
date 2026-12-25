@@ -58,7 +58,7 @@ export async function showOwnerHome(chatId, tgId, role) {
     `<code>${escHtml(statusLine)}</code>\n\n` +
     `<b>Быстрые действия прямо в чате:</b>\n` +
     `• Напиши или надиктуй: <i>«кухня 10 м², 3 000 000, с монтажом»</i> — подгоню смету и соберу КП\n` +
-    `• Спроси цены: <i>«какие цены сейчас на дсп в москве?»</i> — пришлю Топ-5 с телефонами\n` +
+    `• Спроси про цены или вообще что угодно (ГОСТы, фурнитуру, курс, ссылку) — найду в интернете без капчи\n` +
     `• Скинь <b>фото или альбом</b> — соберу и выложу кейс на сайт\n` +
     `• Скинь <b>PDF / Excel / Word / фото ТЗ</b> — разберу в смету КП`;
 
@@ -142,6 +142,7 @@ async function handleConfigCommand(message, role) {
         `Задать безопасно (исходное сообщение сразу удалится):\n` +
         `<code>/config worker_url https://api.formalabpro.tech</code>\n` +
         `<code>/config worker_token &lt;token&gt;</code>\n` +
+        `<code>/config search_api_key &lt;tavily/serper/brave_key&gt;</code>\n` +
         `<code>/config ai_api_key &lt;key&gt;</code>\n` +
         `<code>/config ai_provider gemini</code>\n` +
         `<code>/config ai_model gemini-2.5-flash</code>\n` +
@@ -173,7 +174,7 @@ async function handleConfigCommand(message, role) {
   };
   const kvKey = map[key];
   if (!kvKey) {
-    await sendHtml(chatId, 'Неизвестный параметр. Доступны: github_pat, github_repo, ai_api_key, ai_provider, ai_model, ai_base, new_claim.');
+    await sendHtml(chatId, 'Неизвестный параметр. Доступны: worker_url, worker_token, search_api_key, ai_api_key, ai_provider, ai_model, ai_base, new_claim.');
     return;
   }
   await kv.set(kvKey, value);
@@ -275,6 +276,29 @@ export default async function (message) {
   if (cmd === '/drafts' || rawText === 'Черновики') {
     await showDraftsScreen(chatId, tgId);
     return;
+  }
+  if (cmd === '/search' || cmd === '/web' || cmd === '/google') {
+    const q = rawText.replace(/^\/(?:search|web|google)(?:@\S+)?\s*/i, '').trim();
+    if (!q) {
+      await sendHtml(chatId, 'Напишите запрос после команды, например:\n<code>/search ГОСТ на кухонную мебель</code>\nИли просто задайте вопрос в чат — поиск включится сам.');
+      return;
+    }
+    await react(chatId, message.message_id, '👀');
+    const searchKey = await kv.get('secret:search_api_key');
+    const dispatched = await dispatchLocalAi('chat', {
+      text: q,
+      force_web: true,
+      search_api_key: typeof searchKey === 'string' ? searchKey.trim() : '',
+      notify_chat_id: chatId,
+    });
+    if (dispatched.ok) {
+      await sendHtml(
+        chatId,
+        'Ищу в интернете без капчи и собираю ответ (~5–15 сек)...',
+        buildReplyMarkup([[btn('Главное меню', 'menu:home')]]),
+      );
+      return;
+    }
   }
 
   // Photos & albums.
@@ -428,18 +452,25 @@ export default async function (message) {
   if (rawText.length >= 2) {
     await react(chatId, message.message_id, '👀');
     const searchKey = await kv.get('secret:search_api_key');
+    const hasSearchKey = typeof searchKey === 'string' && searchKey.trim().length > 8;
     const dispatched = await dispatchLocalAi('chat', {
       text: rawText,
-      search_api_key: typeof searchKey === 'string' ? searchKey.trim() : '',
+      search_api_key: hasSearchKey ? searchKey.trim() : '',
       notify_chat_id: chatId,
     });
     if (dispatched.ok) {
-      const isPriceQuery = /цен|поч[её]м|сколько\s+стоит|где\s+купить|дсп|лдсп|мдф|фанер|шпон|поставщ|москв/i.test(rawText);
+      const isPriceQuery = /цен|поч[её]м|сколько\s+стоит|где\s+купить|дсп|лдсп|мдф|фанер|шпон|поставщ/i.test(rawText);
+      const isUrl = /https?:\/\/[^\s]+/i.test(rawText);
+      const waitMsg = isUrl
+        ? 'Открываю ссылку встроенным браузером и делаю выжимку (~8–20 сек)...'
+        : isPriceQuery
+          ? 'Проверяю актуальные цены и телефоны поставщиков в интернете (~8–20 сек)...'
+          : hasSearchKey
+            ? 'Ищу в интернете (без капчи) и собираю ответ (~5–15 сек)...'
+            : 'Думаю над запросом локальной моделью Qwen3.5-2B (15–35 сек)...';
       await sendHtml(
         chatId,
-        isPriceQuery
-          ? 'Проверяю актуальные цены и телефоны поставщиков в интернете (без капчи, ~10–25 сек)...'
-          : 'Думаю над запросом локальной моделью Qwen3.5-2B (15–35 сек)...',
+        waitMsg,
         buildReplyMarkup([[btn('Главное меню', 'menu:home')]]),
       );
       return;

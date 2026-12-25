@@ -18,6 +18,7 @@ import re
 import shutil
 import ssl
 import subprocess
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -207,18 +208,19 @@ MOSCOW_SUPPLIERS: dict[str, list[dict[str, Any]]] = {
 }
 
 
-def detect_web_search_intent(query: str) -> bool:
+def classify_web_query(query: str, has_api_key: bool = False) -> str:
+    """Return one of: 'direct_url', 'market', 'general_web', or 'none'."""
     q = (query or "").strip().lower()
-    if len(q) < 4:
-        return False
+    if len(q) < 3:
+        return "none"
     if re.search(r"https?://[^\s]+", q):
-        return True
-    price_or_market = bool(
-        re.search(
-            r"какие\s+цен|сколько\s+стоит|поч[её]м|где\s+купить|поставщик|база\b|прайс\s+на|"
-            r"найд[иё]|поищи|в\s+интернет|в\s+москв|по\s+москв|топ[\s-]?\d|с\s+телефон|контакты",
-            q,
-        )
+        return "direct_url"
+
+    # Explicit market / supplier / buying / pricing intent -> Top-5 cards with prices & phones
+    market_re = (
+        r"какие\s+цен|сколько\s+стоит|сколько\s+стоят|поч[её]м|где\s+купить|у\s+кого\s+купить|"
+        r"поставщик|база\b|базы\b|прайс\s+на|топ[\s-]?\d|с\s+телефон|контакты\s+поставщ|"
+        r"купить\s+в\s+москв|продаж[ае]\s+в\s+москв"
     )
     material_word = bool(
         re.search(
@@ -227,7 +229,42 @@ def detect_web_search_intent(query: str) -> bool:
             q,
         )
     )
-    return price_or_market or (material_word and ("?" in q or "цен" in q or "москв" in q))
+    if re.search(market_re, q) or (material_word and ("цен" in q or "москв" in q or "купить" in q)):
+        return "market"
+
+    # Pure smalltalk or local text-editing requests should NOT spend Search API credits
+    local_only = re.fullmatch(
+        r"(?:привет|здравствуй\w*|добр\w+\s+(?:утр\w*|ден\w*|вечер\w*)|спасибо|благодарю|ок|окей|понял|ясно|"
+        r"кто\s+ты|что\s+ты\s+умеешь|как\s+дела|помоги|тест|проверка)[!?. ]*",
+        q,
+    )
+    if local_only:
+        return "none"
+    if re.match(r"^(?:перепиши|отредактируй|сократи|переведи|напиши\s+(?:письмо|текст|ответ|сообщение))\b", q):
+        return "none"
+
+    # Explicit search commands or general factual/web queries
+    explicit_search = bool(
+        re.search(
+            r"\bнайд[иё]\b|\bпоищи\b|\bпогугли\b|\bзагугли\b|в\s+интернет|в\s+сети|"
+            r"погод[аеу]|курс\s+(?:доллар|евро|юан|валют|цб)|новост[иь]|гост\b|снип\b|сп\s+\d|"
+            r"сравни\b|отличи\w*|отзывы\b|характеристик|что\s+такое|как\s+выбрать|актуальн|"
+            r"сегодня|сейчас|2025|2026",
+            q,
+        )
+    )
+    if explicit_search:
+        return "general_web"
+
+    # When Tavily/Serper/Brave key is configured, default substantive questions to live web search
+    if has_api_key and (len(q) >= 8 or "?" in q):
+        return "general_web"
+
+    return "none"
+
+
+def detect_web_search_intent(query: str, has_api_key: bool = False) -> bool:
+    return classify_web_query(query, has_api_key=has_api_key) != "none"
 
 
 def _normalize_phone(raw: str) -> str | None:
@@ -467,18 +504,29 @@ def _pick_category(query: str) -> str | None:
     return None
 
 
-def _search_via_official_api(query: str, api_key: str) -> list[dict[str, Any]]:
+def _extract_clean_text(body: str, limit: int = 2400) -> str:
+    clean = re.sub(r"<(?:script|style|noscript|svg|nav|footer|header)[^>]*>[\s\S]*?</(?:script|style|noscript|svg|nav|footer|header)>", " ", body, flags=re.I)
+    text = html.unescape(re.sub(r"<[^>]+>", " ", clean))
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:limit]
+
+
+def _search_via_official_api(query: str, api_key: str, include_answer: bool = False) -> dict[str, Any]:
     """Zero-captcha official search via Tavily, Brave, or Serper Google Search API."""
     key = api_key.strip()
     results: list[dict[str, Any]] = []
+    answer = ""
+    provider = "serper"
 
     if key.startswith("tvly-"):
+        provider = "tavily"
         payload = json.dumps(
             {
                 "api_key": key,
                 "query": query,
                 "search_depth": "basic",
-                "max_results": 7,
+                "max_results": 6,
+                "include_answer": "basic" if include_answer else False,
                 "include_raw_content": False,
             }
         ).encode("utf-8")
@@ -490,20 +538,22 @@ def _search_via_official_api(query: str, api_key: str) -> list[dict[str, Any]]:
         )
         with urllib.request.urlopen(req, timeout=15) as r:
             data = json.loads(r.read().decode("utf-8"))
+        answer = str(data.get("answer") or "").strip()
         for item in (data.get("results") or [])[:6]:
             results.append(
                 {
-                    "title": item.get("title") or "",
-                    "url": item.get("url") or "",
-                    "snippet": (item.get("content") or "")[:320],
+                    "title": (item.get("title") or "").strip(),
+                    "url": (item.get("url") or "").strip(),
+                    "snippet": (item.get("content") or "").strip()[:500],
                 }
             )
-        return results
+        return {"provider": provider, "answer": answer, "hits": results}
 
     if key.startswith("BSA"):
+        provider = "brave"
         url = (
             "https://api.search.brave.com/res/v1/web/search?"
-            + urllib.parse.urlencode({"q": query, "country": "RU", "search_lang": "ru", "count": 7})
+            + urllib.parse.urlencode({"q": query, "country": "RU", "search_lang": "ru", "count": 6})
         )
         req = urllib.request.Request(
             url,
@@ -514,15 +564,15 @@ def _search_via_official_api(query: str, api_key: str) -> list[dict[str, Any]]:
         for item in ((data.get("web") or {}).get("results") or [])[:6]:
             results.append(
                 {
-                    "title": item.get("title") or "",
-                    "url": item.get("url") or "",
-                    "snippet": (item.get("description") or "")[:320],
+                    "title": (item.get("title") or "").strip(),
+                    "url": (item.get("url") or "").strip(),
+                    "snippet": (item.get("description") or "").strip()[:500],
                 }
             )
-        return results
+        return {"provider": provider, "answer": answer, "hits": results}
 
     # Default: Serper.dev (Google Search JSON API)
-    payload = json.dumps({"q": query, "gl": "ru", "hl": "ru", "num": 7}).encode("utf-8")
+    payload = json.dumps({"q": query, "gl": "ru", "hl": "ru", "num": 6}).encode("utf-8")
     req = urllib.request.Request(
         "https://google.serper.dev/search",
         data=payload,
@@ -531,15 +581,17 @@ def _search_via_official_api(query: str, api_key: str) -> list[dict[str, Any]]:
     )
     with urllib.request.urlopen(req, timeout=15) as r:
         data = json.loads(r.read().decode("utf-8"))
+    ab = data.get("answerBox") or {}
+    answer = str(ab.get("answer") or ab.get("snippet") or "").strip()
     for item in (data.get("organic") or [])[:6]:
         results.append(
             {
-                "title": item.get("title") or "",
-                "url": item.get("link") or "",
-                "snippet": (item.get("snippet") or "")[:320],
+                "title": (item.get("title") or "").strip(),
+                "url": (item.get("link") or "").strip(),
+                "snippet": (item.get("snippet") or "").strip()[:500],
             }
         )
-    return results
+    return {"provider": provider, "answer": answer, "hits": results}
 
 
 def _enrich_api_hit(hit: dict[str, Any]) -> dict[str, Any]:
@@ -569,26 +621,145 @@ def _enrich_api_hit(hit: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def search_market_live(query: str, search_api_key: str = "") -> dict[str, Any]:
-    """Execute zero-captcha live search (or direct URL browse) and return structured supplier cards."""
+def _fetch_cbr_rates(query: str) -> dict[str, Any] | None:
+    if not re.search(r"курс\s+(?:доллар|евро|юан|фунт|валют|цб)|usd|eur|cny|доллар\s+сегодня|евро\s+сегодня", query.lower()):
+        return None
+    req = urllib.request.Request("https://www.cbr-xml-daily.ru/daily_json.js", headers={"User-Agent": "FORMALAB-Bot/1.0"})
+    with urllib.request.urlopen(req, timeout=8, context=SSL_CTX) as r:
+        data = json.loads(r.read().decode("utf-8"))
+    val = data.get("Valute") or {}
+    date_str = str(data.get("Date") or "")[:10]
+    lines = []
+    for code in ("USD", "EUR", "CNY", "GBP"):
+        v = val.get(code)
+        if v:
+            cur = float(v["Value"])
+            prev = float(v.get("Previous") or cur)
+            diff = cur - prev
+            sign = "+" if diff > 0 else ""
+            lines.append(f"{code} ({v['Name']}): {cur:.2f} ₽ ({sign}{diff:.2f})")
+    if not lines:
+        return None
+    return {
+        "ok": True,
+        "mode": "general_web",
+        "intent": "general_web",
+        "provider": "ЦБ РФ",
+        "query": query,
+        "api_answer": f"Официальные курсы ЦБ РФ на {date_str}:\n" + "\n".join(lines),
+        "sources": [{"title": f"Курсы валют ЦБ РФ ({date_str})", "url": "https://www.cbr.ru/currency_base/daily/", "snippet": "; ".join(lines)}],
+        "items": [],
+    }
+
+
+def _fetch_open_meteo(query: str) -> dict[str, Any] | None:
+    q = query.lower()
+    if not re.search(r"погод[аеу]|температур[аеу]\s+(?:в|на\s+улиц)|сколько\s+градус", q):
+        return None
+    cities = {
+        "питер": ("Санкт-Петербург", 59.9343, 30.3351),
+        "санкт-петербург": ("Санкт-Петербург", 59.9343, 30.3351),
+        "сочи": ("Сочи", 43.5855, 39.7231),
+        "казан": ("Казань", 55.7961, 49.1064),
+        "екатеринбург": ("Екатеринбург", 56.8389, 60.6057),
+        "краснодар": ("Краснодар", 45.0355, 38.9753),
+    }
+    city_name, lat, lon = "Москва", 55.7558, 37.6173
+    for k, v in cities.items():
+        if k in q:
+            city_name, lat, lon = v
+            break
+    url = (
+        f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
+        "&current=temperature_2m,apparent_temperature,wind_speed_10m,relative_humidity_2m"
+        "&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FMoscow&forecast_days=2"
+    )
+    req = urllib.request.Request(url, headers={"User-Agent": "FORMALAB-Bot/1.0"})
+    with urllib.request.urlopen(req, timeout=8, context=SSL_CTX) as r:
+        data = json.loads(r.read().decode("utf-8"))
+    cur = data.get("current") or {}
+    daily = data.get("daily") or {}
+    tmax = (daily.get("temperature_2m_max") or [None])[0]
+    tmin = (daily.get("temperature_2m_min") or [None])[0]
+    summary = (
+        f"Погода ({city_name}, актуально на {cur.get('time', '')}): "
+        f"сейчас {cur.get('temperature_2m')} °C (ощущается как {cur.get('apparent_temperature')} °C), "
+        f"ветер {cur.get('wind_speed_10m')} км/ч, влажность {cur.get('relative_humidity_2m')}%."
+        + (f" Диапазон за сутки: от {tmin} до {tmax} °C." if tmin is not None and tmax is not None else "")
+    )
+    return {
+        "ok": True,
+        "mode": "general_web",
+        "intent": "general_web",
+        "provider": "Open-Meteo",
+        "query": query,
+        "api_answer": summary,
+        "sources": [{"title": f"Прогноз погоды: {city_name} (Open-Meteo)", "url": "https://open-meteo.com/", "snippet": summary}],
+        "items": [],
+    }
+
+
+def _fetch_ru_wikipedia(query: str) -> dict[str, Any] | None:
+    clean_q = re.sub(r"^(?:найди|поищи|погугли|загугли|что\s+такое|кто\s+такой|расскажи\s+про)\s+", "", query.strip(), flags=re.I).strip(" ?.!\"'")
+    if len(clean_q) < 3:
+        return None
+    url = (
+        "https://ru.wikipedia.org/w/api.php?"
+        + urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": clean_q, "srlimit": 4, "format": "json"})
+    )
+    req = urllib.request.Request(url, headers={"User-Agent": "FORMALAB-Bot/1.0"})
+    with urllib.request.urlopen(req, timeout=8, context=SSL_CTX) as r:
+        data = json.loads(r.read().decode("utf-8"))
+    hits = []
+    for item in ((data.get("query") or {}).get("search") or [])[:4]:
+        title = item.get("title") or ""
+        snip = html.unescape(re.sub(r"<[^>]+>", "", item.get("snippet") or "")).strip()
+        if title:
+            hits.append(
+                {
+                    "title": f"{title} — Википедия",
+                    "url": "https://ru.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_")),
+                    "snippet": snip[:420],
+                }
+            )
+    if not hits:
+        return None
+    return {
+        "ok": True,
+        "mode": "general_web",
+        "intent": "general_web",
+        "provider": "Википедия",
+        "query": query,
+        "api_answer": "",
+        "sources": hits,
+        "items": [],
+    }
+
+
+def search_web_live(query: str, search_api_key: str = "", mode: str = "auto") -> dict[str, Any]:
+    """Execute zero-captcha live search (general web QA, market suppliers, or direct URL browse)."""
     api_key = (search_api_key or os.environ.get("SEARCH_API_KEY") or "").strip()
+    intent = mode if mode in ("direct_url", "market", "general_web") else classify_web_query(query, has_api_key=bool(api_key))
+    if intent == "none":
+        intent = "general_web"
 
     # 0. Direct URL inspection via Headless Chrome / Cloudflare Browser Rendering (browser-skill mode)
     urls_in_q = re.findall(r"https?://[^\s<>\"']+", query or "")
-    if urls_in_q:
+    if intent == "direct_url" and urls_in_q:
         cards = []
-        for u in urls_in_q[:3]:
+        for u in urls_in_q[:2]:
             body = _fetch_html(u, timeout=14, allow_browser=True)
             if not body:
                 continue
             title_m = re.search(r"<title[^>]*>(.*?)</title>", body, re.S | re.I)
-            title = html.unescape(re.sub(r"\s+", " ", title_m.group(1))).strip()[:80] if title_m else u
+            title = html.unescape(re.sub(r"\s+", " ", title_m.group(1))).strip()[:100] if title_m else u
             phones = _extract_phones(body)
             prices = _extract_prices_with_context(body, min_price=200)
+            excerpt = _extract_clean_text(body, limit=2400)
             price_str = (
                 f"от {prices[0]:,} до {prices[-1]:,} ₽".replace(",", " ")
                 if len(prices) >= 2
-                else (f"от {prices[0]:,} ₽".replace(",", " ") if len(prices) == 1 else "см. страницу")
+                else (f"от {prices[0]:,} ₽".replace(",", " ") if len(prices) == 1 else "")
             )
             cards.append(
                 {
@@ -597,36 +768,110 @@ def search_market_live(query: str, search_api_key: str = "") -> dict[str, Any]:
                     "phones": phones[:3],
                     "price_range": price_str,
                     "sample_prices": prices[:6],
+                    "text_excerpt": excerpt,
                     "note": "Прочитано встроенным браузером FORMALAB",
                     "live": True,
                 }
             )
         if cards:
-            return {"ok": True, "mode": "direct_browser", "query": query, "items": cards}
+            return {"ok": True, "mode": "direct_browser", "intent": "direct_url", "query": query, "items": cards}
 
-    # 1. If official Search API key is configured, query the open web with 0 CAPTCHA
+    # 1. General open-web Q&A mode (instant zero-key CBR/Weather + official Search API + Wikipedia fallback)
+    if intent == "general_web":
+        for helper in (_fetch_cbr_rates, _fetch_open_meteo):
+            try:
+                instant = helper(query)
+                if instant:
+                    return instant
+            except Exception:
+                pass
+
+        api_err_msg = ""
+        if api_key:
+            try:
+                res = _search_via_official_api(query, api_key, include_answer=True)
+                hits = res.get("hits") or []
+                if hits or res.get("answer"):
+                    return {
+                        "ok": True,
+                        "mode": "general_web",
+                        "intent": "general_web",
+                        "provider": res.get("provider") or "search_api",
+                        "query": query,
+                        "api_answer": res.get("answer") or "",
+                        "sources": hits[:5],
+                        "items": [],
+                    }
+            except urllib.error.HTTPError as exc:
+                if exc.code == 403 and api_key.startswith("tvly-"):
+                    api_err_msg = (
+                        "Tavily блокирует запросы с российского IP сервера (HTTP 403 CloudFront). "
+                        "Для поиска по всему Google с этого сервера подключите бесплатный ключ Serper.dev "
+                        "(2 500 запросов, карта не нужна, работает из РФ напрямую): /config search_api_key <ключ>"
+                    )
+                else:
+                    api_err_msg = f"Search API вернул HTTP {exc.code}."
+            except Exception as exc:
+                api_err_msg = f"Search API временно не ответил ({str(exc)[:120]})."
+        else:
+            api_err_msg = (
+                "Для поиска по всему Google без капчи добавьте бесплатный ключ Serper.dev "
+                "(2 500 запросов, без карты): /config search_api_key <ключ>"
+            )
+
+        # Try zero-key Russian Wikipedia API as fallback before falling back to pure offline LLM
+        try:
+            wiki = _fetch_ru_wikipedia(query)
+            if wiki:
+                if api_err_msg:
+                    wiki["note"] = api_err_msg
+                return wiki
+        except Exception:
+            pass
+
+        return {
+            "ok": False,
+            "mode": "search_api_error" if api_key else "needs_search_api_key",
+            "intent": "general_web",
+            "query": query,
+            "items": [],
+            "error": api_err_msg,
+        }
+
+    # 2. Market / supplier mode: official Search API + live price/phone enrichment (with Moscow catalog top-up)
+    api_err = None
+    cat = _pick_category(query)
     if api_key:
         try:
-            hits = _search_via_official_api(query, api_key)
+            res = _search_via_official_api(query, api_key, include_answer=False)
+            hits = res.get("hits") or []
             if hits:
                 with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
                     enriched = list(ex.map(_enrich_api_hit, hits[:6]))
-                # Prefer results that have prices or phones
                 enriched.sort(key=lambda x: (bool(x["phones"]), bool(x["sample_prices"])), reverse=True)
+                # If user asked for a core Moscow wood material and web hits lack prices/phones, blend verified Moscow bases
+                good_hits = [x for x in enriched if x["phones"] or x["sample_prices"]]
+                if len(good_hits) < 3 and cat and cat in MOSCOW_SUPPLIERS and re.search(r"москв|мск|подмосков", query.lower()):
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
+                        probed = [x for x in ex.map(_probe_supplier, MOSCOW_SUPPLIERS[cat]) if x["live"]]
+                    seen_urls = {x["url"] for x in good_hits}
+                    for p in probed:
+                        if p["url"] not in seen_urls:
+                            good_hits.append(p)
+                            seen_urls.add(p["url"])
+                    enriched = good_hits
                 return {
                     "ok": True,
                     "mode": "official_search_api",
+                    "intent": "market",
+                    "provider": res.get("provider") or "search_api",
                     "query": query,
                     "items": enriched[:5],
                 }
         except Exception as exc:
-            # Fall back to direct Moscow catalog monitor if API call fails
             api_err = str(exc)
-    else:
-        api_err = None
 
-    # 2. Direct live Moscow supplier catalog fetch (works out-of-the-box with 0 keys & 0 CAPTCHA)
-    cat = _pick_category(query)
+    # 3. Direct live Moscow supplier catalog fetch (works out-of-the-box with 0 keys & 0 CAPTCHA)
     if cat and cat in MOSCOW_SUPPLIERS:
         sups = MOSCOW_SUPPLIERS[cat]
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
@@ -636,6 +881,7 @@ def search_market_live(query: str, search_api_key: str = "") -> dict[str, Any]:
         return {
             "ok": True,
             "mode": "moscow_live_catalog",
+            "intent": "market",
             "category": cat,
             "query": query,
             "items": live_items[:5],
@@ -645,11 +891,22 @@ def search_market_live(query: str, search_api_key: str = "") -> dict[str, Any]:
     return {
         "ok": False,
         "mode": "needs_search_api_key",
+        "intent": "market",
         "query": query,
         "items": [],
         "error": (
-            "Прямой мониторинг без ключа работает по основным мебельным материалам Москвы "
-            "(ДСП, ЛДСП, МДФ, фанера, шпон). Для поиска по любым другим товарам в интернете "
-            "без капчи добавьте бесплатный ключ Tavily (1000 запросов/мес) или Serper в FORMALAB Studio → Сервер."
+            "Tavily блокирует запросы с российского IP сервера (HTTP 403 CloudFront). "
+            "Для поиска любых товаров и поставщиков по Google с этого сервера подключите бесплатный ключ Serper.dev "
+            "(2 500 запросов, без карты, работает из РФ напрямую): /config search_api_key <ключ>"
+            if (api_key.startswith("tvly-") and api_err and "403" in str(api_err))
+            else (
+                "Прямой мониторинг без ключа работает по основным мебельным материалам Москвы "
+                "(ДСП, ЛДСП, МДФ, фанера, шпон). Для поиска по любым другим товарам в интернете "
+                "без капчи добавьте бесплатный ключ Serper.dev (2 500 запросов, без карты) в FORMALAB Studio → Сервер."
+            )
         ),
     }
+
+
+# Backwards-compatible alias
+search_market_live = search_web_live
