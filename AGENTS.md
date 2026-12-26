@@ -27,13 +27,18 @@
 ## Правила контента и ассетов
 
 - В видимом UI использовать название бренда `FORMALAB PRO` и реальные координаты цеха (ул. Златоустовская, 15А: `55.701719, 37.867574`, `55°42'N 37°52'E`).
+- Точное ФИО руководителя во всех текстах сайта, КП (`PDF/XLSX/DOCX/TXT`) и базе бота: **`Нижегородцев Павел Вячеславович`** (`Павел Нижегородцев`, `Pavel Nizhegorodtsev`; никогда не писать `Нижегородев`).
 - Изображения для продакшена хранить в настоящем WebP (проверять через `file`), избегать несжатых PNG под расширением `.webp`.
 - Не добавлять блокирующий экран-прелоадер, кастомный курсор с `cursor: none` и дублирующиеся `FAQPage` JSON-LD внутри React-компонентов.
+- В `@formalabbot` не использовать постоянную нижнюю `ReplyKeyboardMarkup` (`is_persistent: true`) — вход в `FORMALAB Studio` работает через нативную кнопку меню (`MenuButtonWebApp` → `https://api.formalabpro.tech/studio/`) и инлайн-кнопки.
 
 ## Деплой
 
 - Продакшен `https://formalabpro.tech/` и API/Studio `https://api.formalabpro.tech/` работают на VPS `formalab-vps` (`201.51.2.183`, Ubuntu + nginx 1.28, статика в `/var/www/formalabpro.tech` и `/var/www/formalab-studio`, исходники в `/opt/formalab-site`).
-- Демоны: `formalab-bot.service` (`127.0.0.1:8788`, polling) и `formalab-worker.service` (`127.0.0.1:8787`).
+- Без зависимости от GitHub Actions и `tgcloud.ai` в проде: `formalab-bot.service` (`127.0.0.1:8788`, Node 22 + SQLite `/var/lib/formalab-worker/bot.sqlite`) работает строго через outbound `getUpdates` long polling (входящие вебхуки Telegram на IP VPS РФ ловят timeout).
+- `formalab-worker.service` (`127.0.0.1:8787`, `/opt/formalab-worker/`, держать в синхроне с `/opt/formalab-site/bot/worker/`) сериализует тяжёлые процессы (`Chrome`, `LibreOffice`, `Vite`, `llama.cpp`, `whisper.cpp`) через общий `HEAVY_LOCK` (VPS: 2 GB RAM + 2 GB swap).
+- Сборка Mini App (`bot/webapp/`) использует `base: '/studio/'` и пути шрифтов `/studio/fonts/*.woff2`.
+- Веб-поиск с `formalab-vps` работает через `Serper.dev` (`secret:search_api_key`), прямые каталоги Москвы, ЦБ РФ, Open-Meteo, Википедию и Headless Chrome; не переключать на `Tavily`/`Exa`/`Jina` (гео-блок `403`/`451` на РФ IP).
 - Перед пушем в `main` обязательно проверять `git status` и `git diff`: `raw-materials/`, локальные артефакты и секреты не должны попадать в коммит.
 
 ## Команды проверки
